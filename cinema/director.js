@@ -9,6 +9,9 @@ window.director=(fps,seconds)=>{
   audio.start=()=>{};
   audio.cue=(key,pan)=>stage.cue(time,key,pan??(['splash','dash','tap','bite'].includes(key)?.4:key==='cat'?-.34:0));
   audio.update=()=>stage.update(time,audio.state());
+  // Keep the sea and the character at a constant pixel density across the camera move.
+  const renderSea=drawWater;
+  drawWater=(v,t,sprite,pose)=>renderSea(v,t,sprite,pose,1.25);
   Math.random=prng(7217);
   echoes.next=15.5;echoes.pool=['angler'];
   const overlay=document.createElement('div');
@@ -83,14 +86,22 @@ window.director=(fps,seconds)=>{
   const marks={};
   function frameAt(i){
     time=i/fps;
-    at(5.3,()=>button('keyC',.9,29));
-    at(6.31,()=>{tap();action('C');zoom(true)});
-    at(6.69,()=>to([w*.339,h*.63],.86,8));
-    at(8.97,()=>button('keyF',.63,37));
-    at(9.71,()=>{tap();action('F');zoom(false)});
-    at(9.96,()=>to([w*.591,h*.258],.9,17));
+    at(5.3,()=>button('keyV',.73,29));
+    at(6.17,()=>{
+      tap();action('V');zoom(true);
+      $('water').style.transformOrigin='40% 52%';
+      $('water').style.transition='transform .92s cubic-bezier(.22,.6,.27,1)';
+      $('water').style.transform='scale(2.56)'
+    });
+    at(6.44,()=>to([w*.309,h*.697],.7,8));
+    at(9.18,()=>button('keyF',.62,28));
+    at(9.92,()=>{
+      tap();action('F');zoom(false);
+      $('water').style.transform='';$('water').style.transition=''
+    });
+    at(10.06,()=>to([w*.591,h*.258],.81,17));
     at(10.9,()=>to([w*.798,h*.546],1.08,54));
-    if(time>9.95&&time<12.36){
+    if(time>10.05&&time<12.36){
       aim=clamp(Math.atan2(my/h*v.h+v.y-heel[1],mx/w*v.w+v.x-heel[0]),-1.14,-.16)
     }
     at(12.08,()=>button('keyF',.56,27));
@@ -141,6 +152,8 @@ window.director=(fps,seconds)=>{
       at(fed+3.16,()=>{tap();hide();$('restore').hidden=true})
     }
     window.nextTick(1000+i*1000/fps);
+    if(gear.lit>=0||wisps.length||$('keyC'))throw Error('Unexpected smoking action');
+    if(gesture.name==='V'&&gesture.cue===colaSounds.length)marks.cola=true;
     syncCss();cursor();
     if(time>seconds-2){
       document.body.style.background='#03060b';
@@ -149,7 +162,7 @@ window.director=(fps,seconds)=>{
     }
     if(i===fps*seconds-1){
       console.log('Shot times',JSON.stringify(marks));
-      if(!boost||!marks.cast||journal.fed!==1||!gear.hide||!creel.hit||t-gear.lit<10)
+      if(!boost||!marks.cast||journal.fed!==1||!gear.hide||creel.hit<0||!marks.cola)
         throw Error('Incomplete demonstration '+JSON.stringify(marks))
     }
   }

@@ -9,7 +9,7 @@ function figure(time,dt){
   brush.lineCap='round';brush.lineJoin='round';
   const t=time*TAU/20, age=time-gesture.start, doing=gesture.name;
   const pulse=(a,b,c,d)=>ease(a,b,age)*(1-ease(c,d,age));
-  const drink=doing==='V'?pulse(.08,.78,2.3,3.04):0;
+  const soda=colaPose(age),drink=soda?.weight||0;
   const hold=handling();
   const echoAge=echoes.active?.kind==='mirror'?time-echoes.active.start:-1;
   const brushHair=ease(1.6,2.28,echoAge)*ease(3.42,2.64,echoAge)*rig.idle;
@@ -18,7 +18,7 @@ function figure(time,dt){
   const smokeAge=time-gear.lit, lit=gear.lit>=0, puff=time-gear.puff;
   const ignition=lit?ease(.57,.68,smokeAge)*(1-ease(1.02,1.24,smokeAge)):0;
   const tuck=doing==='C'?pulse(0,.46,1.2,1.94):0;
-  const drag=lit?ease(.1,.75,puff)*(1-ease(.86,1.5,puff)):0;
+  const drag=lit?ease(.1,.75,puff)*(1-ease(.86,1.5,puff))*(1-drink):0;
   const {cast,pull,charge,lift}=rig;
   const stride=walk.phase,pace=walk.pace,side=walk.face;
   const swing=sin(stride)*pace, bounce=sin(stride*2-.5)*1.72*pace;
@@ -28,10 +28,11 @@ function figure(time,dt){
   const gestureBlend=rig.gesture;
   const sit=gear.seat, bend=charge*.45+pull*.5;
   const wind=.51+.11*pace+.09*cast+.23*sin(3*t-2)+.13*cos(7*t)+.1*sin(9*t+.7);
-  const sx=1.5*sin(2*t+.5)-3*bend+4*pitch-10*sit+recoil+pace*3+swing*.86+hold.lean-1.6*brushHair;
-  const sy=-89+.8*cos(5*t)+.27*sin(8*t)+27*sit+Math.abs(hold.lean)*.44+bounce+pace*1.6+1.8*cast-2*lift;
-  const neck=[sx+3-2*hold.turn,sy-10];
-  const a=(7+7*sin(2*t-1)-26*drink*gestureBlend+hold.look+15*brushHair-13*drag-10*charge+8*tuck+5*pace+3*cast-7*lift+sin(2*stride)*pace*1.7)*PI/180;
+  const sx=1.5*sin(2*t+.5)-3*bend+4*pitch-10*sit+recoil+pace*3+swing*.86+hold.lean-1.6*brushHair+(soda?.lean||0);
+  const sy=-89+.8*cos(5*t)+.27*sin(8*t)+27*sit+Math.abs(hold.lean)*.44+bounce+pace*1.6+1.8*cast-2*lift+(soda?.shrug||0);
+  const swallow=soda?soda.swallow*drink:0;
+  const neck=[sx+3-2*hold.turn,sy-10+.96*swallow];
+  const a=(7+7*sin(2*t-1)+(soda?.nod||0)+hold.look+15*brushHair-13*drag-10*charge+8*tuck+5*pace+3*cast-7*lift+sin(2*stride)*pace*1.7)*PI/180;
   const head=(x,y)=>{
     const dx=x*(1-.25*hold.turn)-hold.turn*2;
     return [neck[0]+dx*cos(a)-y*sin(a),neck[1]+dx*sin(a)+y*cos(a)]
@@ -41,8 +42,8 @@ function figure(time,dt){
   const mouth=head(8-17*glance,-3), tip=[mouth[0]+10-20*glance,mouth[1]+2-4*drag];
   const at=(q)=>[q[0]*rig.dir+heel[0],q[1]+heel[1]];
   const arm=[sx-3,sy+5];
-  const hand=[sx+28-9*reachRod-5*pull+cast*10-swing*4-7*walk.turn+4*hold.turn,
-              sy+18-21*reachRod-11*pull+2*sin(4*t)-5*sit+4*cast-4*lift+swing*2];
+  const hand=[sx+28-9*reachRod-5*pull+cast*10-swing*4-7*walk.turn+4*hold.turn+drink*2,
+              sy+18+drink*3-21*reachRod-11*pull+2*sin(4*t)-5*sit+4*cast-4*lift+swing*2];
   if(sit>.01){
     brush.save();brush.globalAlpha=ease(0,.48,sit);
     brush.scale(.38+.62*ease(0,.56,sit),.57+.43*ease(0,.5,sit));
@@ -107,7 +108,7 @@ function figure(time,dt){
   p('#562f30',head(-3,-8),head(4,-6),[sx+7,sy-5],[sx-3,sy-8]);
   face('#985140',[-5,-14],[6,-14],[8,-10],[8,-7],[9.5,-5],[8,-4],[7,-1],[4,-1],[-3,-5]);
   face('#f09c76',[8,-9],[8,-7],[10,-5],[8,-5],[7,-2],[5,-2],[7,-7]);
-  const blink=ease(.0,.064,time%5.6)*ease(5.6,5.52,time%5.6);
+  const blink=ease(.0,.064,time%5.6)*ease(5.6,5.52,time%5.6)*(1-(soda?.eyes||0));
   face('#502435',[4,-11],[7.5,-10.8],[8,-10],[5,-10]);
   l('#251829',1.2,head(5.4,-8.5),head(7.3,-8.8));
   if(blink>.28)l('#090f1b',1.55,head(6.8,-8.4),head(6.8,-8.4+1.2*blink));
@@ -176,7 +177,7 @@ function figure(time,dt){
   // Solve the two-link elbow so the fingers can reach a cup, a match or the reel.
   let target=[sx+10+swing*14,sy+47-20*sit-Math.abs(swing)*6];
   function reach(to,w){target=target.map((v,i)=>mix(v,to[i],w))}
-  reach([tip[0],tip[1]+5],tuck);reach([mouth[0]+5,mouth[1]+5+sin(age*9)*drink],drink);
+  reach([tip[0],tip[1]+5],tuck);
   reach([sx+1,sy-18],brushHair);reach([sx-21,sy-17],toss);reach([sx+38,sy-4],pitch);
   if(doing==='stub')reach([sx+16,sy+20],pulse(0,.3,.65,.95));
   const reeling=rig.winding;
@@ -185,6 +186,7 @@ function figure(time,dt){
   rig.armX=approach(rig.armX,target[0]-sx,22,dt);
   rig.armY=approach(rig.armY,target[1]-sy,22,dt);
   target=[sx+rig.armX,sy+rig.armY];
+  if(soda)reach(colaGrip(soda,sx,sy,mouth),drink);
   if(hold.weight>0)reach(hold.hand,hold.weight);
   const dx=target[0]-arm[0],dy=target[1]-arm[1],dist=Math.max(.1,Math.hypot(dx,dy));
   const flex=Math.sqrt(Math.max(0,23.5**2-(dist*.5)**2));
@@ -199,10 +201,7 @@ function figure(time,dt){
   l('#37445a',9.8,band,cuff);l('#1c273d',7.6,band,cuff);
   box('#e3b070',band[0]-3,band[1]-1,1.7,1.8);
   l('#f3a872',2.6,[target[0]-1,target[1]-1],[target[0]+1.6,target[1]-.6]);
-  if(doing==='V'&&age<3.07){
-    brush.save();brush.globalAlpha=pulse(0,.18,2.89,3.07)*gestureBlend;brush.translate(...target);brush.rotate(drink*1.2);
-    brush.drawImage(icon('V'),-9,-10,18,18);brush.restore();
-  }
+  if(soda)drawCola(soda,target);
   if(doing==='B'&&age<.7&&gestureBlend>.4)box('#9fb0b2',...target,5,4);
   if(lit&&smokeAge>.44){
     const park=ease(.05,.66,drink);

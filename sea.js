@@ -311,8 +311,9 @@ function createSea(canvas){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,192,168,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   tex(1,gl.NEAREST,'person');
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,384,336,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-  return (v,t,sprite,pose)=>{
-    const scale=clamp(860/Math.max(v.w,v.h),.43,.80);
+  return (v,t,sprite,pose,resolution)=>{
+    // Give close-ups enough pixels to resolve the face, fingers and the can's rim.
+    const scale=resolution??(gear.close?clamp(1280/Math.max(v.w,v.h),.57,1.05):clamp(860/Math.max(v.w,v.h),.43,.80));
     const w=Math.round(v.w*scale),h=Math.round(v.h*scale);
     if(canvas.width!==w||canvas.height!==h){
       canvas.width=w; canvas.height=h; gl.viewport(0,0,w,h);

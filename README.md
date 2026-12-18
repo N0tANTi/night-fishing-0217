@@ -1,6 +1,6 @@
 # 夜钓 · 02:17 AM
 
-**[在线试玩](https://n0tanti.github.io/night-fishing-0217/)**
+**[在线试玩](https://n0tanti.github.io/night-fishing-0217/)** · [冰可乐版（无烟）](https://n0tanti.github.io/night-fishing-0217/?mode=cola)
 
 一段可以互动的夜海。你可以坐着等漂，也可以听收音机，往浪尖扔石子，或者把刚钓到的鱼留给岸边的猫。
 
@@ -31,6 +31,8 @@
 
 ## 潮间的小事
 
+空闲时按 Z 切到近景，再按 V 或点击红罐，能看见角色低头拉开拉环，仰头喝两口，放下罐子呼一口气。连按 V 不会重播动作，抛竿或鱼咬钩会打断喝可乐。想录制无烟画面，可用上面的冰可乐版链接，或在本地游戏地址后加上 `?mode=cola`。该入口关闭 C 键，并移除对应的工具栏按钮和手记提示。
+
 散步和等漂时留意远处的钓客、脚下的倒影和逆向收拢的水纹。靠近钓客，他会淡去。走到湿沙上时，偶尔能看到慢半拍的自己。电台切到 AM 217 会缩短等待时间。异象不会改变咬钩、收线或钓获，也不会弹窗打断操作。
 
 ## 按键
@@ -38,7 +40,7 @@
 | 按键 | 操作 |
 | --- | --- |
 | C | 点烟，再按吸一口，长按熄灭 |
-| V / B | 喝饮料、打水漂 |
+| V / B | 喝冰可乐、打水漂 |
 | R | 在钢琴、气象、神秘信号和关闭之间切换 |
 | F / X | 开关手电、坐下或起身 |
 | Z 或鼠标滚轮 | 空闲时切换近景，抛竿会拉回全景 |
@@ -49,14 +51,14 @@
 
 先运行 `node pack.mjs`，再在已安装 FFmpeg、Python、Playwright 和 Chromium 的环境中运行 `python cinema/record.py`。录制脚本在独立浏览器会话中按预设时序操作游戏，不会读写玩家存档。演示和游戏共用 `cursor.js` 的小猫光标，旁边的操作字幕和片尾淡出只用于演示。音轨由同一个 Web Audio 引擎离线渲染。
 
-- 完整导出到 `out/夜钓-潮声.mp4`，时长 39 秒，1920 × 1080，30 fps，立体声。需要 FFmpeg 支持 libx264 和 AAC。
-- 可选用 `--browser` 指定本机 Chromium 程序。加 `--draft` 在 `out/draft/` 生成每秒两张的分镜检查图和原始混音。检查后可丢弃该目录。
+- 录制使用冰可乐版入口，约第 6 到 10 秒演示开罐、喝可乐和收手。完整导出到 `out/夜钓-冰可乐.mp4`，时长 39 秒，1920 × 1080，30 fps，立体声。需要 FFmpeg 支持 libx264 和 AAC。
+- 可选用 `--browser` 指定本机 Chromium 程序。加 `--draft` 在 `out/draft/` 生成分镜检查图和原始混音。常规镜头每秒两张，喝可乐的近景每秒十张。检查后可丢弃该目录。
 - 单独导出配乐可用 `python cinema/record.py --music`，生成 `out/夜钓-钢琴主题.mp3`，需要 FFmpeg 支持 libmp3lame。
 
 ## 实现与验证
 
 - `sea.js` 从 Indigo Swash 动画工程移植实时 GLSL 海浪、湿沙、足迹和倒影，加入互动照明。角色和道具由 `actor.js`、`art.js`、`scene.js` 绘制，没有视频底图或生成式图片。
-- `shore.js` 管理步态、运镜和鱼竿回弹，`landscape.js` 绘制礁石和水母。`echoes.js` 调度偶遇并短暂缓存倒影，`delivery.js` 同步手部、鱼、猫和鱼篓的动作。`fishing.js` 管理钓鱼流程，`hud.js` 管理操作提示和图鉴，`game.js` 处理输入与时钟，`opening.js` 控制片头镜头和标题，`sound.js` 用 Web Audio 合成配乐、海浪、音效与广播。所有运行文件都在本项目内。
+- `cola.js` 让拉环、气泡、吞咽和开罐声跟随同一个动作时钟。`shore.js` 管理步态、运镜和鱼竿回弹，`landscape.js` 绘制礁石和水母。`echoes.js` 调度偶遇并短暂缓存倒影，`delivery.js` 同步手部、鱼、猫和鱼篓的动作。`fishing.js` 管理钓鱼流程，`hud.js` 管理操作提示和图鉴，`game.js` 处理输入与时钟，`opening.js` 控制片头镜头和标题，`sound.js` 用 Web Audio 合成配乐、海浪、音效与广播。所有运行文件都在本项目内。
 - 可选回归测试需要 Python 和 Playwright。运行 `python -m pip install playwright`、`python -m playwright install chromium`，再运行 `python tests/play.py`。打包后加 `--packed` 检查离线单文件，加 `--live` 检查线上试玩版。可用 `--browser` 指定本机 Chromium 程序。
 - 2026-12-18 用 Windows Chromium 验证了单文件版的小猫光标、移动、钓鱼流程、绿区倍率、四种失败分支、钓获动作、存档刷新、倒影延迟、远处钓客、手记音量和从海岸两端远投入篓。浏览器模拟验证了触屏摇杆、抛竿、张力条、入篓和横竖屏切换，未在手机实机测试。项目只同步源码、说明与测试，单文件和预览图在忽略的 `out/` 下。
 

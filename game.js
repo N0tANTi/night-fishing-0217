@@ -1,5 +1,7 @@
 'use strict';
-const tools={C:'抽烟',V:'饮料',B:'打水漂',R:'电台',F:'手电',X:'坐下',H:'隐藏'};
+const tools={C:'抽烟',V:'冰可乐',B:'打水漂',R:'电台',F:'手电',X:'坐下',H:'隐藏'};
+// A separate entry point for recording the same game without the smoking action.
+if(new URLSearchParams(location.search).get('mode')==='cola')delete tools.C;
 let pointer=null,cDown=-1,keys=new Set(),prev=0,frame=0;
 gear.off=-10;
 function perform(name){gesture.name=name;gesture.start=t}
@@ -23,7 +25,7 @@ function buttons(){
   $('keyX').setAttribute('aria-label',gear.sit?'站起 X':'坐下 X')
 }
 function action(key){
-  if(dialog||fish.state==='handoff')return;
+  if(!tools[key]||dialog||fish.state==='handoff')return;
   audio.start();
   if(['C','V','B','X'].includes(key)&&['charge','cast','fight','land'].includes(fish.state))return;
   if(key==='H')return hide();
@@ -33,7 +35,10 @@ function action(key){
       notice('再按一次吸一口，长按熄灭',2.8)
     }else{gear.puff=t;audio.cue('puff')}
   }
-  if(key==='V'){perform('V');audio.cue('can')}
+  if(key==='V'){
+    if(gesture.name==='V'&&!gesture.interrupted&&t-gesture.start<cola.end)return;
+    perform('V');gesture.cue=0;gesture.interrupted=false
+  }
   if(key==='B'&&stones.length===0){perform('B');settle();walk.rest=1;gesture.stone=true}
   if(key==='X'){gear.sit=!gear.sit;audio.cue('fold')}
   if(key==='F'){gear.light=!gear.light;audio.cue('switch');if(gear.light)notice('灯光会照出水下的鱼。',2)}
@@ -143,7 +148,7 @@ function bind(){
     else if(key==='Z'&&fish.state==='idle')zoom(!gear.close);
     else if(key==='M')audio.toggle();
     else if(key==='Space')press();
-    else if(key==='C')beginC();
+    else if(key==='C'&&tools.C)beginC();
     else if(tools[key])action(key)
   };
   document.onkeyup=e=>{
@@ -174,7 +179,7 @@ function step(dt){
   move(dt);
   const cycle=t%118;
   weather=ease(55,62,cycle)*ease(89,78,cycle);
-  fishing(dt);updateDelivery(dt);poseStep(dt);updateEcho();
+  fishing(dt);stepCola();updateDelivery(dt);poseStep(dt);updateEcho();
   if(t>noticeEnd)$('notice').classList.remove('visible');
   const minutes=137+Math.floor(t/18);
   const timestamp=String(Math.floor(minutes/60)%24).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');

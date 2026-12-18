@@ -216,7 +216,22 @@ function createSoundstage(ac){
       case 'switch':
         ping(937,530,.072,.064,0,.001,'triangle');breeze(5400,1200,.17,.059);
         ping(543,201,.095,.088,.047,.002);breeze(2100,650,.11,.051,.047);break;
-      case 'can':ping(1564,946,.083,.2,.12);breeze(5120,1800,.18,.84,.16);drops(4,.44,.77);break;
+      case 'can':
+        // Tab, seal, pressure release, then a scattering of tiny bubbles.
+        breeze(3700,1720,.146,.062,0,1.64,.038);
+        ping(2650,2150,.042,.122,0,.002,'triangle');
+        ping(1760,1480,.047,.23,.031,.002);
+        ping(535,167,.14,.102,.04,.003,'triangle');breeze(4620,1650,.26,.134,.036,.73,.025);
+        breeze(6800,2950,.16,1.04,.06,.83,.07);
+        for(let i=0;i<22;i++){
+          const k=rand(),f=900+rand()*2120;
+          ping(f,f*1.45,.016*(1-k*.72),.036,.085+.54*k,.002)
+        }
+        break;
+      case 'sip':
+        ping(245,123,.081,.18,.015,.036);ping(355,544,.038,.124,.074,.022);
+        breeze(800,410,.086,.245,0,1.13,.24);break;
+      case 'sigh':breeze(1150,390,.073,.79,0,1.38,.24);break;
       case 'lob':breeze(850,3200,.12,.57);ping(518,1320,.038,.82,0,.056);breeze(2460,380,.072,.68,.45);break;
       case 'throw':breeze(320,1530,.14,.44);break;
       case 'basket':

@@ -180,7 +180,7 @@ function help(){
       <h3>04　遛鱼</h3>
       <p>按住收线，松开降张力。白针在移动的绿区内时，收线速度提高 50%。金线表示已收回的距离。鱼冲刺或白针碰到红区时，先松手，别松太久。</p>
     </section>
-    <div class="shortcuts"><span>C　点烟、吸一口，长按熄灭</span><span>R　切换电台</span><span>Z / 滚轮　切换近景</span><span>Tab　鱼篓</span><span>H　隐藏界面　 M　声音</span><span>Esc　返回</span></div>
+    <div class="shortcuts">${tools.C?'<span>C　点烟、吸一口，长按熄灭</span>':''}<span>V　喝冰可乐</span><span>R　切换电台</span><span>Z / 滚轮　切换近景</span><span>Tab　鱼篓</span><span>H　隐藏界面　 M　声音</span><span>Esc　返回</span></div>
     <div class="mix">${[['music','配乐'],['sea','海浪'],['effects','动作']].map(([id,text])=>
       `<label>${text}<input type="range" min="0" max="100" value="${Math.round(100*audio.levels[id])}" data-level="${id}"></label>`).join('')}</div>
     <div class="actions"><button data-do="close" class="primary">回到海边</button></div>`);

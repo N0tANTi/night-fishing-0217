@@ -49,7 +49,29 @@ def play(page, game):
     wait("gear.lit<0")
     key.up("c")
     assert page.locator("#keyQ").count() == 0
-    for letter in "vrbfxh":
+    page.get_by_role("button", name="冰可乐 V").click()
+    wait("gesture.name==='V' && gesture.cue===1")
+    started = check("gesture.start")
+    key.press("v")
+    assert check("gesture.start") == started
+    wait("gesture.cue===2")
+    # During each swallow the rim stays against the lips and the base tilts up.
+    assert check("""[cola.first, cola.second].every(at=>{
+        const c=colaPose(at), [x,y]=colaGrip(c,0,-89,[10,-103]);
+        return c.tilt>Math.PI/2 && c.swallow>.5 &&
+          Math.abs(x-Math.cos(c.tilt)-9*Math.sin(c.tilt)-10.9)<.001 &&
+          Math.abs(y+Math.sin(c.tilt)-9*Math.cos(c.tilt)+103)<.001
+    })""")
+    wait("gesture.cue===4 && t-gesture.start>=cola.end")
+    assert check("!colaPose(t-gesture.start) && gear.lit<0")
+    key.press("v")
+    key.down("Space")
+    wait("gesture.interrupted && fish.state==='charge'")
+    key.press("Escape")
+    key.up("Space")
+    wait("t-gesture.start>cola.open")
+    assert check("gesture.cue===0 && !colaPose(t-gesture.start)")
+    for letter in "rbfxh":
         key.press(letter)
     assert check("gear.radio===1 && gear.sit && gear.light && gear.hide")
     key.press("h")
@@ -205,8 +227,17 @@ def mobile(browser, game):
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(game)
+    page.goto(game + "?mode=cola")
     page.wait_for_function("frame>2")
+    assert page.locator("#keyC").count() == 0
+    page.keyboard.press("c")
+    assert page.evaluate("gear.lit<0 && cDown<0")
+    page.keyboard.press("Slash")
+    shortcuts = page.locator(".shortcuts").inner_text()
+    assert "冰可乐" in shortcuts and "烟" not in shortcuts
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="冰可乐 V").tap()
+    page.wait_for_function("gesture.name==='V' && gesture.cue>=1")
     session = context.new_cdp_session(page)
 
     def touch(kind, x=0, y=0):

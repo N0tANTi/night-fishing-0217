@@ -17,7 +17,7 @@ def capture(page, directory, draft, music):
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.add_init_script("window.requestAnimationFrame=callback=>{window.nextTick=callback}")
-    page.goto((OUT / "夜钓.html").as_uri())
+    page.goto((OUT / "夜钓.html").as_uri() + "?mode=cola")
     page.add_script_tag(path=str(ROOT / "cinema/director.js"))
     duration=56 if music else SECONDS
     page.evaluate(f"()=>{{window.take=director({FPS},{duration})}}")
@@ -38,7 +38,7 @@ def capture(page, directory, draft, music):
             page.evaluate("i=>take.frameAt(i)", i)
             if errors:
                 raise RuntimeError(errors)
-            if draft and i % (FPS//2) == 0:
+            if draft and (i % (FPS//2) == 0 or 6*FPS <= i < 10*FPS and i % 3 == 0):
                 page.screenshot(path=str(directory / f'frame-{i:04}.jpg'), quality=93)
             if encoder:
                 encoder.stdin.write(page.screenshot(type='jpeg',quality=96))
@@ -70,7 +70,7 @@ def render(directory, args):
                         '-i',str(directory / 'video.mp4'),'-i',str(directory / 'mix.wav'),
                         '-af',f'afade=t=in:d=0.38,afade=t=out:st={SECONDS-2.4}:d=1.97,loudnorm=I=-17:TP=-1.7:LRA=10',
                         '-c:v','copy','-c:a','aac','-ar','48000','-b:a','256k','-movflags','+faststart',
-                        str(OUT / '夜钓-潮声.mp4')],check=True)
+                        str(OUT / '夜钓-冰可乐.mp4')],check=True)
 
 
 if __name__=='__main__':
