@@ -5,6 +5,9 @@ body{margin:0;background:var(--ink);color:var(--rice);font:15px/1.6 "Microsoft Y
 #game{overflow:hidden}#water{touch-action:none;cursor:crosshair;transition:transform .66s cubic-bezier(.25,.58,.3,1)}
 #water.zoom{transform:scale(1.7)}
 canvas{image-rendering:pixelated;display:block;pointer-events:none}
+#catCursor{display:none;position:fixed;top:0;left:0;width:clamp(120px,16.5vh,164px);height:auto;z-index:12;pointer-events:none}
+#game.cat-mouse,#game.cat-mouse *{cursor:none}
+#game.cat-mouse #catCursor{display:block;will-change:transform}
 [hidden]{display:none!important}
 #hud{pointer-events:none;text-shadow:0 2px 4px #070f21;background:linear-gradient(#040b1d90,transparent 21%,transparent 72%,#07102143 83%,#040c1acc)}
 button{cursor:pointer;color:inherit;font:inherit;outline-offset:3px;appearance:none;background:none;border:0;padding:0;pointer-events:auto;touch-action:manipulation;transition:color .2s,background .2s,transform .2s;text-shadow:inherit}

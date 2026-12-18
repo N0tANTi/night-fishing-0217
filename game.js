@@ -182,7 +182,7 @@ function step(dt){
     $('clock').dataset.time=timestamp;$('clock').textContent=timestamp
   }
 }
-let drawWater;
+let drawWater,drawCursor;
 function tick(ms){
   if(!prev)prev=ms;
   const dt=clamp((ms-prev)/1000,0,.1);
@@ -202,13 +202,13 @@ function tick(ms){
     drawScene(pose);
     frame++
   }
-  if(!document.hidden)audio.update();
+  if(!document.hidden){audio.update();drawCursor(ms)}
   requestAnimationFrame(tick)
 }
 try{
   drawWater=createSea($('sea'));
   if(!drawWater)throw new Error('WebGL 2 is unavailable');
-  resize();bind();buttons();save();hint();
+  resize();bind();drawCursor=bindCatCursor();buttons();save();hint();
   opening();
   $('sea').addEventListener('webglcontextlost',e=>{e.preventDefault();$('failure').hidden=false});
   $('sea').addEventListener('webglcontextrestored',()=>{drawWater=createSea($('sea'));$('failure').hidden=false});

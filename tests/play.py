@@ -17,6 +17,15 @@ def play(page, game):
     assert page.locator("#failure").is_hidden()
     key = page.keyboard
     mouse = page.mouse
+    mouse.move(822, 360)
+    wait("getComputedStyle($('water')).cursor==='none'")
+    cursor = page.locator("#catCursor")
+    rect = cursor.bounding_box()
+    assert abs(rect["x"]+rect["width"]/2-822)<.1 and abs(rect["y"]+rect["height"]/2-360)<.1
+    assert check("document.elementFromPoint(822,360)===$('water')")
+    assert check("$('catCursor').getContext('2d').getImageData(99,115,1,1).data[3]>0")
+    mouse.move(-2, -2)
+    assert cursor.is_hidden()
 
     start = check("heel.slice()")
     basket = check("basketBase()")
@@ -48,6 +57,8 @@ def play(page, game):
     mouse.move(1010, 280)
     mouse.down()
     wait("fish.power>.7")
+    assert cursor.is_visible()
+    assert check("$('catCursor').getContext('2d').getImageData(88,89,1,1).data[2]<200")
     mouse.up()
     wait("fish.state==='wait'")
     wait("fish.state==='bite'")
@@ -75,6 +86,9 @@ def play(page, game):
     wait("frame>2")
     assert check("journal.total===1 && journal.kept.length===1")
     key.press("Slash")
+    mouse.move(551,258)
+    assert cursor.is_visible() and check("dialog==='help'")
+    assert check("getComputedStyle($('panel')).cursor==='none'")
     page.locator('[data-level="music"]').fill("47")
     assert check("audio.levels.music===.47 && audio.levels.sea===1")
     key.press("Escape")
@@ -203,6 +217,7 @@ def mobile(browser, game):
     x, y = rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2
     touch("touchStart", x, y)
     touch("touchMove", x+30, y+25)
+    assert page.locator("#catCursor").is_hidden()
     page.wait_for_function("walk.travel>90", timeout=6500)
     touch("touchEnd")
     page.wait_for_function("walk.stick===null && walk.pace<.04")
@@ -214,6 +229,7 @@ def mobile(browser, game):
     page.wait_for_function("v.w>v.h")
     assert page.evaluate("fish.pos[0]<v.x+v.w && fish.pos[1]>v.y")
     page.locator("#cancel").tap()
+    assert page.locator("#catCursor").is_hidden()
     assert page.evaluate("fish.state==='idle'")
     page.set_viewport_size({"width": 393, "height": 852})
     page.evaluate("()=>{press();release();fishing(1);fishing(10);press()}")

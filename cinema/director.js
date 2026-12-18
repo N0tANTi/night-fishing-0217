@@ -15,7 +15,7 @@ window.director=(fps,seconds)=>{
   overlay.style.cssText='position:fixed;inset:0;z-index:9;pointer-events:none';
   overlay.innerHTML='<canvas id="paw" width="160" height="160"></canvas><span id="tag"></span>';
   document.body.append(overlay);
-  const paw=$('paw'),tag=$('tag'),g=paw.getContext('2d');
+  const paw=$('paw'),tag=$('tag'),drawCat=catBrush(paw);
   paw.style.cssText='position:absolute;width:'+160*px+'px;image-rendering:pixelated';
   tag.style.cssText='position:absolute;font:'+14*px+'px "Microsoft YaHei";letter-spacing:1px;padding:4px 10px;border:1px solid #ffd49880;background:#091426db;color:#ffdfae;border-radius:3px';
   const style=document.createElement('style');
@@ -28,7 +28,6 @@ window.director=(fps,seconds)=>{
     .pointed.pressed{transform:translateY(2px)}
   `;
   document.head.append(style);
-  const {box:b,poly:p,line:l}=pen(g);
   let mx=w*.72,my=h*.63,clicked=-10,down=false,caption='',until=0;
   let travel=null,hover=null;
   function target(el){
@@ -67,36 +66,7 @@ window.director=(fps,seconds)=>{
     tag.style.left=clamp(mx+43*px,0,w-130*px)+'px';
     tag.style.top=Math.min(h-41*px,my+8*px)+'px';tag.textContent=caption;
     if(!caption)tag.style.opacity=0;
-    g.resetTransform();g.clearRect(0,0,160,160);g.translate(80,80);
-    if(age<.56||down){
-      const ring=(r,alpha,color)=>{
-        g.globalAlpha=alpha;g.beginPath();g.arc(0,0,r,0,TAU);
-        g.strokeStyle=color;g.lineWidth=2;g.stroke()
-      };
-      if(age<.56)ring(9+age*72,1-age/.56,'#ffd783');
-      if(down)ring(11+sin(time*10)*1.8,.89,'#fff6d0');
-      g.globalAlpha=1
-    }
-    // A pearl arrow with a tiny calico kitten clinging to its tail.
-    const size=1.85*(1-(down?.11:.19*sin(PI*clamp(age/.23))));
-    g.scale(size,size);
-    const ink='#10182d',fur='#fff0d7',orange='#e68b48',cream='#ffe3a7';
-    const arrow=[[0,0],[15,9],[9,10],[11,15],[7,16],[5,11],[1,15]];
-    l(ink,2.4,...arrow,arrow[0]);p(down?'#ffcf77':fur,...arrow);
-    g.translate(7,10+Math.round(sin(time*4)*.5));
-    b(ink,0,3,17,10);b(ink,2,12,13,3);b(ink,-1,6,19,5);
-    for(const x of [0,12]){
-      b(ink,x,0,5,7);b(ink,x+1,-1,2,2);
-      b(fur,x+1,1,3,6);b('#f89986',x+2,2,1,3)
-    }
-    b(ink,5,2,7,2);b(fur,1,4,15,8);b(fur,0,7,17,4);b(fur,3,3,11,11);
-    b(orange,1,2,2,4);b(orange,2,4,5,2);b(orange,1,5,4,2);b(cream,3,3,3,1);
-    b('#544451',12,4,4,2);b('#544451',11,5,3,2);
-    for(const x of [4,11]){
-      b(ink,x,8,2,down||time%3.3<.13?1:2);b('#f69683',x===4?2:13,10,2,1);
-      b(ink,x-1,13,4,3);b(fur,x,13,2,2)
-    }
-    b('#a75549',8,10,1,1);b(ink,7,11,1,1);b(ink,9,11,1,1)
+    drawCat(time,age,down)
   }
   const animations=new WeakMap();
   function syncCss(){

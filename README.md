@@ -4,6 +4,8 @@
 
 ## 打开游戏
 
+鼠标移入游戏就会看到小猫光标，箭头尖端是实际落点。按下时小猫会眯眼，长按时会出现圆环。触屏可以直接操作。
+
 在启用 WebGL 2 的浏览器里打开 `index.html` 即可游玩。无需服务器、网络或第三方资源。片头约 5 秒，按键、滚轮或点击可以直接跳过。第一次点击或按键后，海浪和钢琴配乐会一起响起。左上角仅保留月亮和时间，地点和潮汐可以在手记里查看。想只拷贝一个文件，可在本目录运行 `node pack.mjs`，然后使用 `out/夜钓.html`。
 
 鱼篓和图鉴会尽量存入浏览器的 localStorage。请固定使用同一浏览器和文件路径。换路径、使用无痕窗口、禁用存储或清除浏览数据，可能会看不到之前的记录。
@@ -43,7 +45,7 @@
 
 ## 录制演示
 
-先运行 `node pack.mjs`，再在已安装 FFmpeg、Python、Playwright 和 Chromium 的环境中运行 `python cinema/record.py`。录制脚本在独立浏览器会话中按预设时序操作游戏，不会读写玩家存档。小猫光标、按下提示和最后的淡出只用于演示。音轨由同一个 Web Audio 引擎离线渲染。
+先运行 `node pack.mjs`，再在已安装 FFmpeg、Python、Playwright 和 Chromium 的环境中运行 `python cinema/record.py`。录制脚本在独立浏览器会话中按预设时序操作游戏，不会读写玩家存档。演示和游戏共用 `cursor.js` 的小猫光标，旁边的操作字幕和片尾淡出只用于演示。音轨由同一个 Web Audio 引擎离线渲染。
 
 - 完整导出到 `out/夜钓-潮声.mp4`，时长 39 秒，1920 × 1080，30 fps，立体声。需要 FFmpeg 支持 libx264 和 AAC。
 - 可选用 `--browser` 指定本机 Chromium 程序。加 `--draft` 在 `out/draft/` 生成每秒两张的分镜检查图和原始混音。检查后可丢弃该目录。
@@ -54,4 +56,4 @@
 - `sea.js` 从 Indigo Swash 动画工程移植实时 GLSL 海浪、湿沙、足迹和倒影，加入互动照明。角色和道具由 `actor.js`、`art.js`、`scene.js` 绘制，没有视频底图或生成式图片。
 - `shore.js` 管理步态、运镜和鱼竿回弹，`landscape.js` 绘制礁石和水母。`echoes.js` 调度偶遇并短暂缓存倒影，`delivery.js` 同步手部、鱼、猫和鱼篓的动作。`fishing.js` 管理钓鱼流程，`hud.js` 管理操作提示和图鉴，`game.js` 处理输入与时钟，`opening.js` 控制片头镜头和标题，`sound.js` 用 Web Audio 合成配乐、海浪、音效与广播。所有运行文件都在本项目内。
 - 可选回归测试需要 Python 和 Playwright。运行 `python -m pip install playwright`、`python -m playwright install chromium`，再运行 `python tests/play.py`。打包后加 `--packed` 可检查离线单文件，也可用 `--browser` 指定本机 Chromium 程序。
-- 2026-12-18 用 Windows Chromium 验证了单文件版的移动、钓鱼流程、绿区倍率、四种失败分支、钓获动作、存档刷新、倒影延迟、远处钓客、手记音量和从海岸两端远投入篓。浏览器模拟验证了触屏摇杆、抛竿、张力条、入篓和横竖屏切换，未在手机实机测试。项目只同步源码、说明与测试，单文件和预览图在忽略的 `out/` 下。
+- 2026-12-18 用 Windows Chromium 验证了单文件版的小猫光标、移动、钓鱼流程、绿区倍率、四种失败分支、钓获动作、存档刷新、倒影延迟、远处钓客、手记音量和从海岸两端远投入篓。浏览器模拟验证了触屏摇杆、抛竿、张力条、入篓和横竖屏切换，未在手机实机测试。项目只同步源码、说明与测试，单文件和预览图在忽略的 `out/` 下。
