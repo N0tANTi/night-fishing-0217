@@ -26,7 +26,7 @@ function icon(type){
     for(let i=0;i<=cnt;i++) b(col,mix(x1,x2,i/cnt),mix(y1,y2,i/cnt),width,height);
   };
   const star=(x,z,col)=>{b(col,x-1,z,3);b(col,x,z-1,1,3)};
-  if(type==='moon'){
+  if(type==='moon'||type==='introMoon'){
     for(let j=0;j<24;j++)for(let i=0;i<24;i++){
       let a=Math.hypot(i-10,j-12),h=Math.hypot(i-14,j-8);
       if(a<8.8&&h>7.8)b(a>8.2?o:h<8.6?y:'#ffe3a0',i,j);

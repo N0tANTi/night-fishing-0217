@@ -16,8 +16,8 @@ function hint(){
     $('inputIcon').hidden=!['idle','bite','fight'].includes(st);
     $('tools').inert=focus
   }
-  label('site',sites[walk.zone]);
-  label('tide',cos(.2*PI*t+.0028*(.786*heel[0]+.618*heel[1]-625)-.85)>0?'涨潮':'退潮');
+  const place=sites[walk.zone]+' · '+(cos(.2*PI*t+.0028*(.786*heel[0]+.618*heel[1]-625)-.85)>0?'涨潮':'退潮');
+  if($('brand').title!==place)$('brand').title=place;
   if(st==='idle')msg=touch?'按住海面抛竿':'按住蓄力，松开抛竿';
   if(st==='cast')msg=fish.bonus?'正中鱼群':'';
   if(st==='wait')msg=fish.nibble?'轻轻试饵，再等等…':fish.bonus&&age<1.6?'正中鱼群，鱼正在靠近':'留意浮漂';
@@ -169,6 +169,7 @@ function openBag(){
 }
 function help(){
   modal('help',bar('夜钓手记')+`
+    <p class="location">${$('brand').title}</p>
     <section class="notes">
       <h3>01　沿岸散步</h3>
       <p>用 WASD、方向键或左下摇杆走动，也能点沙滩。往左是月牙礁，往右是蓝泪湾。坐着时移动会自动起身。</p>
@@ -180,5 +181,11 @@ function help(){
       <p>按住收线，松开降张力。白针在移动的绿区内时，收线速度提高 50%。金线表示已收回的距离。鱼冲刺或白针碰到红区时，先松手，别松太久。</p>
     </section>
     <div class="shortcuts"><span>C　点烟、吸一口，长按熄灭</span><span>R　切换电台</span><span>Z / 滚轮　切换近景</span><span>Tab　鱼篓</span><span>H　隐藏界面　 M　声音</span><span>Esc　返回</span></div>
-    <div class="actions"><button data-do="close" class="primary">回到海边</button></div>`)
+    <div class="mix">${[['music','配乐'],['sea','海浪'],['effects','动作']].map(([id,text])=>
+      `<label>${text}<input type="range" min="0" max="100" value="${Math.round(100*audio.levels[id])}" data-level="${id}"></label>`).join('')}</div>
+    <div class="actions"><button data-do="close" class="primary">回到海边</button></div>`);
+  for(const input of $('panel').querySelectorAll('[data-level]')){
+    input.oninput=()=>audio.adjust(input.dataset.level,+input.value/100);
+    input.onkeydown=e=>{if(e.key.startsWith('Arrow'))e.stopPropagation()}
+  }
 }

@@ -19,11 +19,14 @@ def play(page, game):
     mouse = page.mouse
 
     start = check("heel.slice()")
+    basket = check("basketBase()")
     key.down("s")
     wait("heel[1]>580")
     key.up("s")
     wait("walk.pace<.04")
     assert check("walk.marks.length>0 && v.y>55")
+    assert check("basketBase()") == basket
+    assert check("!entering && $('opening').hidden")
     key.down("ArrowUp")
     wait("heel[1]<515")
     key.up("ArrowUp")
@@ -71,6 +74,10 @@ def play(page, game):
     page.reload()
     wait("frame>2")
     assert check("journal.total===1 && journal.kept.length===1")
+    key.press("Slash")
+    page.locator('[data-level="music"]').fill("47")
+    assert check("audio.levels.music===.47 && audio.levels.sea===1")
+    key.press("Escape")
     key.press("Tab")
     page.get_by_role("button", name="喂猫").click()
     assert check("journal.fed===1 && journal.kept.length===0 && delivery.bag")
@@ -132,6 +139,15 @@ def play(page, game):
     page.get_by_role("button", name="喂猫").click()
     wait("delivery?.what==='feed' && delivery.landed && fish.state==='idle'")
     assert check("journal.fed===2 && journal.total===3 && Math.abs(kitten.x-heel[0]+127)<1")
+    assert not errors, errors
+    for x in (-175, 1010):
+        check(f"()=>{{heel[0]={x};heel[1]=.79*heel[0]+210;locate();fish.catch={{id:3,cm:25,grams:260,site:1}};showCatch(fish.catch)}}")
+        page.get_by_role("button", name="放入鱼篓").click()
+        wait("delivery?.landed && t-delivery.impact<.26")
+        assert check("creel.x>v.x+25 && creel.x<v.x+v.w-25 && creel.y>v.y+48 && creel.y<v.y+v.h-32")
+        wait("fish.state==='idle'")
+        assert check("basketBase()") == basket
+        assert check("Math.abs(heel[0]-v.x-v.w*.412)<2")
     assert not errors, errors
     print("PASS", game.name)
 
@@ -206,8 +222,10 @@ def mobile(browser, game):
     page.locator("#cancel").tap()
     page.evaluate("()=>{fish.catch={id:0,cm:15,grams:35,site:1};showCatch(fish.catch)}")
     page.get_by_role("button", name="放入鱼篓").tap()
-    page.wait_for_function("delivery?.landed && fish.state==='idle'")
-    assert page.evaluate("basketBase()[0]>v.x+24 && journal.kept.length===1")
+    page.wait_for_function("delivery?.landed && t-delivery.impact<.25")
+    assert page.evaluate("creel.x>v.x+24 && creel.x<v.x+v.w-24 && journal.kept.length===1")
+    page.wait_for_function("fish.state==='idle'")
+    assert page.evaluate("Math.abs(heel[0]-v.x-v.w*.34)<2 && creel.x===307")
     assert not errors, errors
     context.close()
     print("PASS touch")

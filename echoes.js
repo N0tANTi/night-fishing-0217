@@ -8,6 +8,7 @@ function beginEcho(kind){
   const py=clamp(.79*px+119,v.y+v.h*.24,y-144);
   const length={mirror:8.4,angler:10.8,reverse:6.8,shadow:15}[kind];
   echoes.active={kind,start:t,length,x:px,y:py};
+  if(kind==='angler')audio.cue('echo',-.57);
   echoes.last=-1;echoes.cursor=0;
 }
 function updateEcho(){

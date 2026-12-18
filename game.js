@@ -36,7 +36,7 @@ function action(key){
   if(key==='V'){perform('V');audio.cue('can')}
   if(key==='B'&&stones.length===0){perform('B');settle();walk.rest=1;gesture.stone=true}
   if(key==='X'){gear.sit=!gear.sit;audio.cue('fold')}
-  if(key==='F'){gear.light=!gear.light;audio.cue('tap');if(gear.light)notice('灯光会照出水下的鱼。',2)}
+  if(key==='F'){gear.light=!gear.light;audio.cue('switch');if(gear.light)notice('灯光会照出水下的鱼。',2)}
   if(key==='R'){
     gear.radio=(gear.radio+1)%4;audio.cue('radio');
     $('radioInfo').textContent=['','♫　FM 87.6　深夜钢琴','◌　FM 93.1　海岸气象','· · — ·　AM 217　无名信号'][gear.radio];
@@ -177,9 +177,9 @@ function step(dt){
   fishing(dt);updateDelivery(dt);poseStep(dt);updateEcho();
   if(t>noticeEnd)$('notice').classList.remove('visible');
   const minutes=137+Math.floor(t/18);
-  const timestamp=String(Math.floor(minutes/60)%12||12).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+  const timestamp=String(Math.floor(minutes/60)%24).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
   if($('clock').dataset.time!==timestamp){
-    $('clock').dataset.time=timestamp;$('clock').innerHTML=timestamp+' <small>'+(minutes%1440<720?'AM':'PM')+'</small>'
+    $('clock').dataset.time=timestamp;$('clock').textContent=timestamp
   }
 }
 let drawWater;
@@ -193,22 +193,23 @@ function tick(ms){
       const h=Math.min(left,1/90);step(h);left-=h;
       if(dialog)break;
     }
-    hint();
+    opening();hint();
     const pose=figure(t,dt);
     if(gesture.name==='B'&&gesture.stone&&t-gesture.start>=.73){
       gesture.stone=false;stone(pose.free)
     }
     drawWater(v,t,sprite,pose);
     drawScene(pose);
-    if(frame++%5===0)audio.update()
+    frame++
   }
+  if(!document.hidden)audio.update();
   requestAnimationFrame(tick)
 }
 try{
   drawWater=createSea($('sea'));
   if(!drawWater)throw new Error('WebGL 2 is unavailable');
   resize();bind();buttons();save();hint();
-  notice('睡不着的话，就去海边坐坐吧。',4.2);
+  opening();
   $('sea').addEventListener('webglcontextlost',e=>{e.preventDefault();$('failure').hidden=false});
   $('sea').addEventListener('webglcontextrestored',()=>{drawWater=createSea($('sea'));$('failure').hidden=false});
   requestAnimationFrame(tick)

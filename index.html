@@ -13,9 +13,13 @@
     <canvas id="sea"></canvas>
     <canvas id="scene"></canvas>
   </div>
+  <div id="opening" aria-hidden="true">
+    <div id="credits"><div class="crescent"><i></i><canvas data-icon="introMoon"></canvas><i></i></div>
+    <h1>夜钓</h1><div class="stamp">02 : 17</div></div>
+  </div>
   <div id="hud">
     <header>
-      <div class="brand"><canvas data-icon="moon"></canvas><div><div class="title"><h1>夜钓</h1><time id="clock">02:17 <small>AM</small></time></div><div class="place"><span id="site">灯下浅滩</span><i></i><span id="tide">涨潮</span></div></div></div>
+      <div class="brand" id="brand"><canvas data-icon="moon"></canvas><time id="clock">02:17</time></div>
       <nav>
         <button id="bag" title="查看鱼篓 · Tab"><canvas data-icon="basket"></canvas><span>鱼篓</span><b id="count">0</b><kbd>Tab</kbd></button>
         <button id="sound" title="声音 · M" aria-label="声音"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path d="M16 9Q19 12 16 15M19 6Q25 12 19 18" id="speaker"/></svg></button>
@@ -42,8 +46,8 @@
   <div id="failure" hidden>请使用支持 WebGL 2 的浏览器并打开硬件加速。</div>
 </main>
 <script src="sea.js"></script>
-<script src="sound.js"></script>
 <script src="art.js"></script>
+<script src="sound.js"></script>
 <script src="actor.js"></script>
 <script src="fishing.js"></script>
 <script src="hud.js"></script>
@@ -52,6 +56,7 @@
 <script src="landscape.js"></script>
 <script src="delivery.js"></script>
 <script src="echoes.js"></script>
+<script src="opening.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
