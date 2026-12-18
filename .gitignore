@@ -1,0 +1,14 @@
+out/
+node_modules/
+.venv/
+__pycache__/
+.env*
+uploads/
+*.sqlite*
+*.db
+*.mp4
+*.wav
+*.zip
+*.log
+.DS_Store
+Thumbs.db
