@@ -3,7 +3,7 @@
 // then pass the same pose to the renderer for the broken reflection.
 const sprite=sheet(384,336), brush=sprite.getContext('2d');
 const heel=[394,511];
-function figure(time){
+function figure(time,dt){
   const {poly:p,line:l,box,glow}=pen(brush);
   brush.setTransform(2,0,0,2,224,320);brush.clearRect(-112,-160,192,168);
   brush.lineCap='round';brush.lineJoin='round';
@@ -17,24 +17,28 @@ function figure(time){
   const ignition=lit?ease(.57,.68,smokeAge)*(1-ease(1.02,1.24,smokeAge)):0;
   const tuck=doing==='C'?pulse(0,.46,1.2,1.94):0;
   const drag=lit?ease(.1,.75,puff)*(1-ease(.86,1.5,puff)):0;
-  const cast=fish.state==='cast'?1-ease(.0,.36,fish.age):0;
-  const pull=fish.state==='fight'?(gear.down?.68:.23)+.18*sin(22*time):0;
-  const charge=fish.state==='charge'?fish.power:cast;
+  const {cast,pull,charge,lift}=rig;
+  const stride=walk.phase,pace=walk.pace,side=walk.face;
+  const swing=sin(stride)*pace, bounce=sin(stride*2-.5)*1.72*pace;
+  const recoil=cast*6-4*lift;
+  const reachRod=charge+lift*.5;
+  const gestureBlend=1-ease(0,.24,fish.age)*Number(fish.state==='fight');
   const sit=gear.seat, bend=charge*.45+pull*.5;
-  const wind=.51+.23*sin(3*t-2)+.13*cos(7*t)+.1*sin(9*t+.7);
-  const sx=1.5*sin(2*t+.5)-3*bend+4*pitch-10*sit;
-  const sy=-89+.8*cos(5*t)+.27*sin(8*t)+27*sit-4*stretch;
+  const wind=.51+.11*pace+.09*cast+.23*sin(3*t-2)+.13*cos(7*t)+.1*sin(9*t+.7);
+  const sx=1.5*sin(2*t+.5)-3*bend+4*pitch-10*sit+recoil+pace*3+swing*.86;
+  const sy=-89+.8*cos(5*t)+.27*sin(8*t)+27*sit-4*stretch+bounce+pace*1.6+1.8*cast-2*lift;
   const neck=[sx+3,sy-10];
-  const waist=[sx*.7,sy+33];
-  const a=(7+7*sin(2*t-1)-26*drink-18*stretch-13*drag-10*charge+8*tuck)*PI/180;
+  const a=(7+7*sin(2*t-1)-26*drink-18*stretch-13*drag-10*charge+8*tuck+5*pace+3*cast-7*lift+sin(2*stride)*pace*1.7)*PI/180;
   const head=(x,y)=>[neck[0]+x*cos(a)-y*sin(a),neck[1]+x*sin(a)+y*cos(a)];
   const face=(col,...pts)=>p(col,...pts.map(q=>head(...q)));
   const mouth=head(8,-3), tip=[mouth[0]+10,mouth[1]+2-4*drag];
-  const at=(q)=>[q[0]+heel[0],q[1]+heel[1]];
+  const at=(q)=>[q[0]*rig.dir+heel[0],q[1]+heel[1]];
   const arm=[sx-3,sy+5];
-  const hand=[sx+28-9*charge-5*pull,sy+18-21*charge-11*pull+2*sin(4*t)-5*sit];
+  const hand=[sx+28-9*reachRod-5*pull+cast*10-swing*4-7*walk.turn,
+              sy+18-21*reachRod-11*pull+2*sin(4*t)-5*sit+4*cast-4*lift+swing*2];
   if(sit>.01){
-    brush.save();brush.globalAlpha=sit;
+    brush.save();brush.globalAlpha=ease(0,.48,sit);
+    brush.scale(.38+.62*ease(0,.56,sit),.57+.43*ease(0,.5,sit));
     l('#111629',5,[-34,-32],[7,-2]);l('#a58677',2.1,[-34,-32],[7,-2]);
     l('#0c1421',5,[9,-32],[-36,-2]);l('#8e8292',2,[9,-32],[-36,-2]);
     l('#10182a',5,[-32,-32],[-40,-61]);l('#ac8664',2,[-32,-32],[-40,-61]);
@@ -44,14 +48,20 @@ function figure(time){
   }
   // Bare legs and insteps remain planted while the knees bend.
   for(let i=0;i<2;i++){
-    const x=i?2:-8, y=i?0:-4, toe=x+(i?11:8);
-    l('#211823',6,[x+16*sit,-32],[x,y-4],[toe,y]);
-    l('#aa604a',3,[x+9*sit,-21],[x,y-4],[toe,y-1]);
-    l('#ffac78',1.5,[x+2,y-4],[toe,y-1]);
+    const phase=(stride/PI+i)%2, flight=phase>1?sin((phase-1)*PI):0;
+    // Hold each sole on the sand for a half-cycle before lifting the heel.
+    const along=pace*(phase<1?17-34*phase:-17+34*ease(1,2,phase));
+    const foot=(i?3:-7),x=foot+along*walk.dirX*side;
+    const y=(i?0:-3)+along*walk.dirY*.32-pace*flight*8;
+    const toe=x+(i?11:9),roll=pace*flight*cos((phase-1)*PI)*4;
+    const shin=[foot+16*sit+along*.43*walk.dirX*side+flight*pace*8,-32+sit*3+bounce];
+    l('#211823',6,shin,[x,y-4],[toe,y+roll]);
+    l(i?'#ae614d':'#814632',3,[mix(x,shin[0],.6),y-19],[x,y-4],[toe,y+roll-1]);
+    l('#ffac78',1.5,[x+2,y-4],[toe,y+roll-1]);
   }
-  let tail=-17-16*wind-2*sin(11*t),hem=-20-4*wind+1.8*cos(6*t);
-  const knee=14*sit,h=sy+30;
-  p('#060a16',[sx-10,h],[sx+8,h],[10+knee,-46+15*sit],[9+knee,-31+7*sit],[11+knee,-18],
+  let tail=-17-16*wind-2*sin(11*t)-pace*(3+3*sin(stride*2)),hem=-20-4*wind+1.8*cos(6*t)+bounce;
+  const knee=14*sit+pace*(4+6*Math.abs(cos(stride))),h=sy+30;
+  p('#060a16',[sx-10,h],[sx+8,h],[10+knee,-46+15*sit],[9+knee,-31+7*sit],[11+knee,-18+bounce],
     [6+knee,-16],[-2,-17],[-6,-16],[-14,-18],[-17,-17],[tail+7,hem+1],[tail,hem],[-19-5*wind,-35],[sx-14,h+9]);
   p('#111a2d',[sx-9,h+7],[-10,-33],[tail+7,hem],[tail,hem],[-18,-37]);
   p('#101629',[sx-2,h+8],[-4,-24],[-11,-18],[-7,-34]);
@@ -98,11 +108,17 @@ function figure(time){
   }
   l('#a6303b',5,[sx-6,sy-8],[sx,sy-6],[sx+7,sy-7]);l('#ef7655',1.6,[sx+8,sy-8],[sx+8,sy-6],[sx+3,sy-5]);
   // Solve the two-link elbow so the fingers can reach a cup, a match or the reel.
-  let target=gear.light||fish.state==='fight'||fish.state==='charge'?[hand[0]-3,hand[1]+2]:[sx+10,sy+48-20*sit];
+  let target=[sx+10+swing*14,sy+47-20*sit-Math.abs(swing)*6];
   function reach(to,w){target=target.map((v,i)=>mix(v,to[i],w))}
-  reach([tip[0],tip[1]+5],tuck);reach([mouth[0]+5,mouth[1]+5],drink);
+  reach([tip[0],tip[1]+5],tuck);reach([mouth[0]+5,mouth[1]+5+sin(age*9)*drink],drink);
   reach([sx-21,sy-36],stretch);reach([sx-21,sy-17],toss);reach([sx+38,sy-4],pitch);
   if(doing==='stub')reach([sx+16,sy+20],pulse(0,.3,.65,.95));
+  const reeling=fish.state==='fight'?1:0;
+  reach([hand[0]+reeling*5*cos(rig.turns),hand[1]+4+reeling*4*sin(rig.turns)],
+    rig.brace*(1-Math.max(drink,tuck,stretch,pitch,toss)*gestureBlend));
+  rig.armX=approach(rig.armX,target[0]-sx,22,dt);
+  rig.armY=approach(rig.armY,target[1]-sy,22,dt);
+  target=[sx+rig.armX,sy+rig.armY];
   const dx=target[0]-arm[0],dy=target[1]-arm[1],dist=Math.max(.1,Math.hypot(dx,dy));
   const flex=Math.sqrt(Math.max(0,23.5**2-(dist*.5)**2));
   const sign=1-2*ease(.31,.74,Math.max(stretch,toss));
@@ -111,7 +127,7 @@ function figure(time){
   l('#ae6047',4.3,cuff,target);l('#eea873',1.7,[cuff[0]+1,cuff[1]],target);
   l('#1e2437',13,arm,elbow);l('#0d1320',11.6,arm,elbow);l('#202438',10,elbow,cuff);l('#0b101d',8.8,elbow,cuff);
   if(doing==='V'&&age<3.07){
-    brush.save();brush.translate(...target);brush.rotate(drink*1.2);
+    brush.save();brush.globalAlpha=pulse(0,.18,2.89,3.07)*gestureBlend;brush.translate(...target);brush.rotate(drink*1.2);
     brush.drawImage(icon('V'),-9,-10,18,18);brush.restore();
   }
   if(doing==='B'&&age<.7)box('#9fb0b2',...target,5,4);
@@ -134,5 +150,5 @@ function figure(time){
     brush.save();brush.globalCompositeOperation='source-atop';brush.globalAlpha=ignition*.87;
     glow(tip[0]-5,tip[1]-2,32,'#ff9425cf');brush.restore()
   }
-  return {hand:at(hand),mouth:at(mouth),ember:at(tip),glow:ignition+.34*drag,cast,pull};
+  return {lightAngle:mix(-PI-rig.aim,rig.aim,(rig.dir+1)*.5),free:at(target),hand:at(hand),mouth:at(mouth),ember:at(tip),glow:ignition+.34*drag,cast,pull};
 }

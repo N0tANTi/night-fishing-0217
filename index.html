@@ -15,7 +15,7 @@
   </div>
   <div id="hud">
     <header>
-      <div class="brand"><canvas data-icon="moon"></canvas><h1>夜钓</h1><i></i><time id="clock">02:17 <small>AM</small></time></div>
+      <div class="brand"><canvas data-icon="moon"></canvas><div><div class="title"><h1>夜钓</h1><time id="clock">02:17 <small>AM</small></time></div><div class="place"><span id="site">灯下浅滩</span><i></i><span id="tide">涨潮</span></div></div></div>
       <nav>
         <button id="bag" title="查看鱼篓 · Tab"><canvas data-icon="basket"></canvas><span>鱼篓</span><b id="count">0</b><kbd>Tab</kbd></button>
         <button id="sound" title="声音 · M" aria-label="声音"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path d="M16 9Q19 12 16 15M19 6Q25 12 19 18" id="speaker"/></svg></button>
@@ -23,11 +23,17 @@
         <button id="help" aria-label="玩法说明" title="玩法说明 · ?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.6 2.6Q12 12.5 12 14M12 17v.3"/></svg></button>
       </nav>
     </header>
+    <button id="stick" aria-label="拖动摇杆行走"><i></i></button>
+    <button id="cancel" hidden>收竿</button>
     <div id="notice" role="status"></div>
     <div id="radioInfo"></div>
     <section id="play">
-      <div id="gauge" hidden><div id="stats"></div><div id="rail"><div id="fill"></div></div></div>
-      <div id="hint"><span class="mouse"></span><span id="instruction"></span></div>
+      <div id="gauge" hidden>
+        <div id="stats"><b id="meterName"></b><span id="meterValue"></span></div>
+        <div id="rail"><div id="fill"></div><div id="target"></div><i id="needle"></i></div>
+        <div id="haul"><i></i></div>
+      </div>
+      <div id="hint"><span id="walkHint"><kbd>WASD</kbd> 走动</span><span id="inputIcon" class="mouse"></span><span id="instruction"></span></div>
     </section>
     <div id="tools"></div>
   </div>
@@ -40,7 +46,10 @@
 <script src="art.js"></script>
 <script src="actor.js"></script>
 <script src="fishing.js"></script>
+<script src="hud.js"></script>
+<script src="shore.js"></script>
 <script src="scene.js"></script>
+<script src="landscape.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

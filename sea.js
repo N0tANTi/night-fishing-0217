@@ -18,7 +18,8 @@ uniform sampler2D person;
 out vec4 color;
 
 const float TAU = 6.28318530718;
-const vec2 heel = vec2(394.,511.);
+uniform vec2 heel;
+uniform float facing;
 const vec3 whitewater = vec3(109,158,224);
 float angle;
 
@@ -37,6 +38,7 @@ vec4 flow(vec2 p, vec2 speed, float cycles) {
 }
 
 vec4 actor(vec2 d) {
+    d.x*=facing;
     vec2 uv = (d+vec2(112,160))/vec2(192,168);
     if (any(lessThan(uv,vec2(0)))||any(greaterThanEqual(uv,vec2(1)))) return vec4(0);
     return texture(person,uv);
@@ -44,7 +46,7 @@ vec4 actor(vec2 d) {
 
 // Subpixel coverage keeps single-pixel hair and the fingertips legible in motion.
 vec4 character(vec2 d) {
-    if (d.x < -99. || d.x > 78. || d.y < -154. || d.y > 4.) return vec4(0);
+    if (abs(d.x)>108. || d.y < -158. || d.y > 7.) return vec4(0);
     vec4 sum=vec4(0.);
     for (int i=-1; i<=1; ++i) for (int j=-1; j<=1; ++j) {
         sum+=actor(d+vec2(i,j)*.5);
@@ -55,12 +57,12 @@ vec4 character(vec2 d) {
 // Two alternating rows on a gentle curve, with irregular stride and toe direction.
 void tracks(inout vec3 rgb, vec2 p, float wet, vec4 stipple) {
     if (p.y<506. || p.x>385.) return;
-    float i=round((heel.x-p.x)/25.);
+    float i=round((394.-p.x)/25.);
     if (i<1. || i>16.) return;
     float side=mod(i,2.)-.5;
     vec4 v=N(vec2(i,75.));
-    vec2 pos=vec2(heel.x-i*25.+side*5.+v.x*2.,
-                  heel.y+9.3*i+8.*side+v.y*1.8+9.*sin(.37*i));
+    vec2 pos=vec2(394.-i*25.+side*5.+v.x*2.,
+                  511.+9.3*i+8.*side+v.y*1.8+9.*sin(.37*i));
     vec2 q=p-pos;
     q.y+=q.x*(.28+.19*side+.08*v.z);
     q.x-=.28*q.y;
@@ -69,7 +71,7 @@ void tracks(inout vec3 rgb, vec2 p, float wet, vec4 stipple) {
     float rear=length((q+vec2(3.,.08))/vec2(2.35,1.48));
     float edge=min(toe,rear);
     float soft=fall(1.,1.45,edge);
-    float strength=(.92-wet*.87)*(.81+.16*v.w);
+    float strength=(.92-wet*.87)*(.81+.16*v.w)*fall(9.,30.,time);
     rgb=mix(rgb,vec3(4,9,21),sat(strength*soft*1.36));
     rgb+=vec3(41,47,59)*band(edge-1.16,.34)*step(.15,q.y)*strength;
     rgb+=vec3(186,88,69)*strength*band(q.y+.9,.7)*fall(1.,2.,abs(q.x-2.))*step(-.3,stipple.w);
@@ -90,7 +92,7 @@ float runup(vec2 uv, vec2 p) {
         +13.*sin(.010*s-2.*angle+.85)+9.*sin(.019*s+angle+2.2)
         +13.*sin(s*.006-1.);
     edge+=30.*band(s-4.,212.)+14.*band(s+70.,112.)*sin(2.*angle-1.)
-           -55.*smoothstep(181.,520.,abs(s));
+           -36.*smoothstep(181.,520.,abs(s));
     vec2 r=vec2(uv.x,uv.y)*vec2(1.,.78);
     vec2 drift=vec2(cos(2.*angle),sin(2.*angle));
     edge+=8.*N(r/85.+.9*drift).z+3.6*N(r/36.+drift).y
@@ -211,6 +213,9 @@ void main() {
     rgb*=1.-.56*band(front+1.2,1.55);
     rgb=mix(rgb,whitewater,sat((rim*(.52+.10*small.b+.095*salt.r+.12*wave.y)
            +lacy*.63*wet+.095*band(front-13.,19.)*wet)));
+    // Plankton appears on a moving rim in the eastern bay.
+    float bio=smoothstep(634.,918.,p.x)*wet;
+    rgb+=vec3(13,94,97)*bio*(.56*rim+.72*lacy+band(front-6.,19.)*smoothstep(.87,1.92,salt.b));
     rgb+=vec3(2.45,3.1,4.)*(stipple.r*.8+stipple.g*.28+small.g*.36+wet*salt.w*.54);
 
     // Mirror the current pose in the thin film. Small changes of normal break the reflection.
@@ -223,7 +228,7 @@ void main() {
                 15.*water.x+10.*jitter.z+6.*salt.z)*tremor;
         float shape=actor(d).a;
         float tint=fall(.36,.79,abs(0.68*jitter.y+.23*salt.g)+.35*h+.24*wet);
-        rgb=mix(rgb,vec3(4,9,22),shape*tint*(.97-.26*wet)*smoothstep(-2.,3.,feet.y));
+        rgb=mix(rgb,vec3(4,9,22),shape*tint*(.97-.26*wet)*fall(99.,190.,depth)*smoothstep(-2.,3.,feet.y));
     }
     float reach=smoothstep(-8.,16.,front);
     vec2 rip=(feet+vec2(1.5,2.))*vec2(.76,1.84);
@@ -247,8 +252,9 @@ void main() {
         rgb+=vec3(59,78,76)*flash*(.68+.27*band(len-266.,60.)+.13*water.b);
     }
     vec4 silhouette=character(feet);
-    float cover=reach*smoothstep(-8.,-3.,feet.y+water.a*2.+salt.y);
-    rgb=mix(rgb,silhouette.rgb*255.,silhouette.a*(1.-.89*cover));
+    float submerge=clamp(0.105*front,0.,8.);
+    float cover=reach*smoothstep(-8.,-3.,feet.y+water.a*2.+salt.y+submerge);
+    rgb=mix(rgb,silhouette.rgb*255.,silhouette.a*(1.-.75*cover));
     rgb+=vec3(129,177,232)*pool*smoothstep(.56,1.47,salt.b)*band(radius-9.,4.);
     rgb*=vec3(1.,1.,1.015)-storm*vec3(.10,.06,.03);
     color=vec4(clamp(rgb/255.,0.,1.),1.);
@@ -275,7 +281,7 @@ function createSea(canvas){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const loc={};
-  for(const name of ['view','viewport','time','phase','paper','person','lamp','torch','ember','flare','storm'])
+  for(const name of ['view','viewport','time','phase','paper','person','lamp','torch','ember','flare','storm','heel','facing'])
     loc[name]=gl.getUniformLocation(program,name);
   function tex(unit,filter,name){
     gl.activeTexture(gl.TEXTURE0+unit);
@@ -306,9 +312,11 @@ function createSea(canvas){
     gl.uniform1f(loc.phase,t%20/20);
     gl.uniform1f(loc.storm,weather);
     gl.uniform2f(loc.lamp,...lamp);
+    gl.uniform2f(loc.heel,...heel);
+    gl.uniform1f(loc.facing,walk.face*(1+.37*walk.turn));
     gl.uniform2f(loc.ember,...pose.ember);
     gl.uniform1f(loc.flare,pose.glow);
-    gl.uniform3f(loc.torch,...pose.hand,gear.light?4+aim:0);
+    gl.uniform3f(loc.torch,...pose.hand,gear.light?4+pose.lightAngle:0);
     gl.drawArrays(gl.TRIANGLES,0,3);
   };
 }

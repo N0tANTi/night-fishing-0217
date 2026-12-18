@@ -18,6 +18,17 @@ def play(page, game):
     key = page.keyboard
     mouse = page.mouse
 
+    start = check("heel.slice()")
+    key.down("s")
+    wait("heel[1]>580")
+    key.up("s")
+    wait("walk.pace<.04")
+    assert check("walk.marks.length>0 && v.y>55")
+    key.down("ArrowUp")
+    wait("heel[1]<515")
+    key.up("ArrowUp")
+    wait("walk.pace<.05")
+    assert abs(check("heel[1]") - start[1]) < 35
     key.press("c")
     wait("gear.lit>=0 && t-gear.lit>1.5")
     key.press("c")
@@ -58,16 +69,68 @@ def play(page, game):
 
     # Exercise failure branches with an accelerated simulation clock.
     for scenario, message in [
-        ("press();release()", "空钩"),
+        ("press();release()", "提早"),
         ("fishing(10);fishing(3)", "叼走"),
-        ("fishing(10);press();for(let i=0;i<200;i++)fishing(.025);release()", "断了"),
+        ("fishing(10);press();for(let i=0;i<200;i++)fishing(.025);release()", "断线"),
         ("fishing(10);press();release();for(let i=0;i<280;i++)fishing(.025)", "脱钩"),
     ]:
-        actual = check("()=>{press();release();fishing(1);" + scenario +
+        actual = check("()=>{press();release();fishing(1);fish.catch={id:4,cm:50,grams:1600};" + scenario +
                        ";return [fish.state,$('notice').textContent]}")
         assert actual[0] == "idle" and message in actual[1], actual
     assert not errors, errors
+    check("()=>{fish.catch={id:2,cm:31,grams:310,site:2};showCatch(fish.catch)}")
+    page.get_by_role("button", name="放生").click()
+    wait("returns.some(f=>!f.feed && f.landed)")
+    assert check("journal.total===2 && journal.kept.length===0")
+    key.press("x")
+    key.down("d")
+    wait("walk.zone===2")
+    key.up("d")
+    assert check("!gear.sit && heel[0]>670")
+    wait("walk.pace<.05")
+    key.down("Space")
+    wait("fish.power>.99")
+    key.up("Space")
+    wait("fish.state==='wait'")
+    key.press("Escape")
+    assert check("fish.state==='idle'")
+    assert not errors, errors
     print("PASS", game.name)
+
+
+def mobile(browser, game):
+    context = browser.new_context(is_mobile=True, has_touch=True,
+                                  viewport={"width": 393, "height": 852})
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(game.resolve().as_uri())
+    page.wait_for_function("frame>2")
+    session = context.new_cdp_session(page)
+
+    def touch(kind, x=0, y=0):
+        points = [] if kind == "touchEnd" else [{"x": x, "y": y}]
+        session.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+
+    rect = page.locator("#stick").bounding_box()
+    x, y = rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2
+    touch("touchStart", x, y)
+    touch("touchMove", x+30, y+25)
+    page.wait_for_function("walk.travel>90", timeout=6500)
+    touch("touchEnd")
+    page.wait_for_function("walk.stick===null && walk.pace<.04")
+    touch("touchStart", 291, 388)
+    page.wait_for_function("fish.power>.5")
+    touch("touchEnd")
+    page.wait_for_function("fish.state==='wait'")
+    page.set_viewport_size({"width": 852, "height": 393})
+    page.wait_for_function("v.w>v.h")
+    assert page.evaluate("fish.pos[0]<v.x+v.w && fish.pos[1]>v.y")
+    page.locator("#cancel").tap()
+    assert page.evaluate("fish.state==='idle'")
+    assert not errors, errors
+    context.close()
+    print("PASS touch")
 
 
 if __name__ == "__main__":
@@ -78,5 +141,8 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.browser, args=["--enable-gpu"])
         page = browser.new_page(viewport={"width": 1280, "height": 800})
-        play(page, ROOT / ("out/夜钓.html" if args.packed else "index.html"))
+        game = ROOT / ("out/夜钓.html" if args.packed else "index.html")
+        play(page, game)
+        page.close()
+        mobile(browser, game)
         browser.close()

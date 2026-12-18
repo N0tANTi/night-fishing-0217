@@ -37,12 +37,19 @@ const audio=(()=>{
   }
   function cue(key){
     switch(key){
+      case 'foot':shh(320,175,.12,.24);shh(1550,900,.033,.18,.04);break;
+      case 'wade':shh(640,2100,.108,.31);note(280,155,.026,.13);break;
+      case 'dash':shh(360,1540,.23,.63);note(302,507,.034,.5);break;
+      case 'perfect':note(1174,1174,.08,.52);note(1760,1760,.052,.58,.09);break;
       case 'cast':shh(440,2200,.44,.63);break;
       case 'splash':shh(460,4600,.39,.63);note(365,126,.088,.16);note(550,880,.038,.11,.09);break;
       case 'bite':note(783,783,.11,.5);note(1174,1174,.13,.76,.15);shh(400,1450,.28,.5);break;
       case 'hook':shh(175,3200,.7,.65);note(360,745,.084,.18);break;
       case 'tap':note(600,870,.053,.11);break;
-      case 'reel':shh(1600,920,.13,.12);shh(1350,700,.114,.12,.07);break;
+      case 'reel':
+        for(let i=0;i<3;i++){
+          shh(2300,760,.091,.048,i*.047);note(447+65*rnd(),260,.021,.048,i*.047)
+        }break;
       case 'snap':note(412,67,.12,.49);shh(3300,300,.3,.22);break;
       case 'land':[587,740,880,1174].forEach((f,i)=>note(f,f,.1,1,i*.107));break;
       case 'light':shh(4200,1400,.42,.095,.53);note(2327,1415,.09,.13,.55);shh(530,280,.3,.56,.62);break;

@@ -19,11 +19,13 @@ function buttons(){
   for(const key of Object.keys(tools)){
     const b=$('key'+key);b.classList.toggle('on',!!on[key]);b.setAttribute('aria-pressed',String(!!on[key]))
   }
-  $('keyX').querySelector('em').textContent=gear.sit?'站起':'坐下'
+  $('keyX').querySelector('em').textContent=gear.sit?'站起':'坐下';
+  $('keyX').setAttribute('aria-label',gear.sit?'站起 X':'坐下 X')
 }
 function action(key){
   if(dialog)return;
   audio.start();
+  if(['C','V','Q','B','X'].includes(key)&&['charge','cast','fight','land'].includes(fish.state))return;
   if(key==='H')return hide();
   if(key==='C'){
     if(gear.lit<0){
@@ -33,7 +35,7 @@ function action(key){
   }
   if(key==='V'){perform('V');audio.cue('can')}
   if(key==='Q'){perform('Q');audio.cue('fold')}
-  if(key==='B'&&stones.length===0){perform('B');stone()}
+  if(key==='B'&&stones.length===0){perform('B');settle();walk.rest=1;gesture.stone=true}
   if(key==='X'){gear.sit=!gear.sit;audio.cue('fold')}
   if(key==='F'){gear.light=!gear.light;audio.cue('tap');if(gear.light)notice('灯光会照出水下的鱼。',2)}
   if(key==='R'){
@@ -50,14 +52,16 @@ function endC(){if(cDown>=0)action('C');cDown=-1}
 function panelToggle(name){
   if(dialog){closeDialog();return}
   if(fish.state==='charge')reset();
+  settle();keys.clear();cDown=-1;
   if(name==='help')help();else openBag()
 }
 function bind(){
   document.querySelectorAll('[data-icon]').forEach(el=>el.replaceWith(icon(el.dataset.icon)));
   for(const [key,text] of Object.entries(tools)){
     const b=document.createElement('button');b.className='item';b.id='key'+key;
-    b.append(icon(key));b.insertAdjacentHTML('beforeend','<span><kbd>'+key+'</kbd><em>'+text+'</em></span>');
-    b.title=key==='C'?'点烟 / 吸一口 · 长按熄灭':text+' · '+key;
+    b.append(icon(key));b.insertAdjacentHTML('beforeend','<kbd>'+key+'</kbd><em>'+text+'</em>');
+    b.setAttribute('aria-label',text+' '+key);
+    if(key==='C')b.setAttribute('aria-description','点烟或吸一口，长按熄灭');
     $('tools').append(b);
     if(key==='C'){
       b.onpointerdown=e=>{if(e.button===0){b.setPointerCapture(e.pointerId);audio.start();beginC()}};
@@ -77,10 +81,14 @@ function bind(){
   };
   $('modal').onclick=e=>{if(e.target===$('modal')&&dialog!=='catch')closeDialog()};
   const water=$('water');
-  function point(e){
+  function world(e){
     const rect=water.getBoundingClientRect();
     let x=(e.clientX-rect.left)/rect.width*v.w+v.x-heel[0],y=(e.clientY-rect.top)/rect.height*v.h+v.y-heel[1];
-    if(x>36||y<-65)aim=clamp(Math.atan2(y,Math.max(12,x)),-1.12,-.19)
+    return [x+heel[0],y+heel[1]]
+  }
+  function point(e){
+    const p=world(e),x=p[0]-heel[0],y=p[1]-heel[1];
+    if(x>36||y<-65)aim=clamp(Math.atan2(y,Math.max(12,x)),-1.14,-.16)
   }
   water.onpointermove=point;
   water.onwheel=e=>{
@@ -89,16 +97,34 @@ function bind(){
   };
   water.onpointerdown=e=>{
     if(e.button!==0||pointer!==null||dialog)return;
-    e.preventDefault();audio.start();water.setPointerCapture(e.pointerId);pointer=e.pointerId;
+    e.preventDefault();audio.start();
+    const p=world(e);
+    if(fish.state==='idle'&&ground(...p)>74&&shoreline(...p)<-5){goTo(...p);return}
+    water.setPointerCapture(e.pointerId);pointer=e.pointerId;
     point(e);press()
   };
   water.onpointerup=e=>{if(e.pointerId===pointer){pointer=null;release()}};
   water.onpointercancel=()=>{pointer=null;if(fish.state==='charge')reset();gear.down=false};
-  water.oncontextmenu=e=>{e.preventDefault();if(fish.state!=='idle'&&fish.state!=='land')reset('收起了鱼线。')};
+  water.oncontextmenu=e=>{
+    e.preventDefault();
+    if(fish.state==='idle')goTo(...world(e));
+    else if(fish.state!=='land')reset('收起了鱼线。')
+  };
+  const stick=$('stick');
+  function steer(e){
+    const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+    const m=Math.max(27,Math.hypot(x,y));
+    walk.stick={id:e.pointerId,x:x/m,y:y/m};
+    stick.firstChild.style.transform='translate('+x/m*25+'px,'+y/m*25+'px)'
+  }
+  stick.onpointerdown=e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);steer(e)};
+  stick.onpointermove=e=>{if(walk.stick?.id===e.pointerId)steer(e)};
+  stick.onlostpointercapture=()=>{walk.stick=null;stick.firstChild.style.transform=''};
+  $('cancel').onclick=()=>{if(['wait','bite','fight','charge','cast'].includes(fish.state))reset('收起了鱼线。')};
   document.onkeydown=e=>{
     if(e.ctrlKey||e.altKey||e.metaKey)return;
     const key=e.code.replace(/^Key/,'');
-    if(['Tab','Space','Escape','Slash'].includes(key)||tools[key])e.preventDefault();
+    if(['Tab','Space','Escape','Slash'].includes(key)||key.startsWith('Arrow')||tools[key])e.preventDefault();
     if(e.repeat||keys.has(key))return;
     keys.add(key);audio.start();
     if(dialog){
@@ -107,6 +133,7 @@ function bind(){
       return
     }
     if(key==='Escape'){
+      walk.target=null;
       if(gear.hide)hide();else if(gear.close)zoom(false);else if(!['idle','land'].includes(fish.state))reset('收起了鱼线。')
     }else if(key==='Tab')panelToggle('bag');
     else if(key==='Slash')panelToggle('help');
@@ -121,12 +148,18 @@ function bind(){
     if(e.code==='Space')release();
     if(e.code==='KeyC')endC()
   };
-  window.onblur=()=>{keys.clear();pointer=null;cDown=-1;gear.down=false;if(fish.state==='charge')reset()};
+  window.onblur=()=>{keys.clear();settle();pointer=null;cDown=-1;gear.down=false;if(fish.state==='charge')reset()};
   document.onvisibilitychange=()=>{
     prev=0;
     if(document.hidden)audio.background();else if(t>0)audio.start()
   };
-  window.onresize=()=>{resize();if(gear.close)zoom(true)}
+  window.onresize=()=>{
+    resize();if(gear.close)zoom(true);
+    if(dialog){
+      const pose=figure(t,0);
+      drawWater(v,t,sprite,pose);drawScene(pose)
+    }
+  }
 }
 function step(dt){
   t+=dt;
@@ -135,10 +168,10 @@ function step(dt){
     if(t-gear.lit>46)stub();
     else if(t-gear.puff>7.6)gear.puff=t;
   }
-  gear.seat+=clamp((gear.sit?1:0)-gear.seat,-dt*1.95,dt*1.95);
+  move(dt);
   const cycle=t%118;
   weather=ease(55,62,cycle)*ease(89,78,cycle);
-  fishing(dt);hint();
+  fishing(dt);poseStep(dt);
   if(t>noticeEnd)$('notice').classList.remove('visible');
   const minutes=137+Math.floor(t/18);
   const timestamp=String(Math.floor(minutes/60)%12||12).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
@@ -150,11 +183,18 @@ let drawWater;
 function tick(ms){
   if(!prev)prev=ms;
   const dt=clamp((ms-prev)/1000,0,.1);
-  if(dt<1/64&&dt>0){requestAnimationFrame(tick);return}
   prev=ms;
   if(!dialog&&!document.hidden){
-    step(dt);
-    const pose=figure(t);
+    let left=dt;
+    while(left>0){
+      const h=Math.min(left,1/90);step(h);left-=h;
+      if(dialog)break;
+    }
+    hint();
+    const pose=figure(t,dt);
+    if(gesture.name==='B'&&gesture.stone&&t-gesture.start>=.73){
+      gesture.stone=false;stone(pose.free)
+    }
     drawWater(v,t,sprite,pose);
     drawScene(pose);
     if(frame++%5===0)audio.update()
