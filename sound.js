@@ -54,6 +54,7 @@ const audio=(()=>{
       case 'land':[587,740,880,1174].forEach((f,i)=>note(f,f,.1,1,i*.107));break;
       case 'light':shh(4200,1400,.42,.095,.53);note(2327,1415,.09,.13,.55);shh(530,280,.3,.56,.62);break;
       case 'can':note(1435,824,.1,.2,.13);shh(5200,1900,.31,.72,.16);note(410,280,.095,.12,.87);break;
+      case 'basket':shh(730,183,.24,.21);note(184,121,.082,.15);note(880,880,.055,.38,.08);break;
       case 'cat':note(491,830,.05,.23,0,master,'triangle');note(825,481,.064,.44,.14,master,'triangle');break;
       case 'radio':shh(450,3500,.22,.64);lastBeat=-1;break;
       case 'puff':shh(610,1730,.065,1.25,.7);break;

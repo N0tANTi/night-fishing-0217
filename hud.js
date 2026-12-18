@@ -6,7 +6,7 @@ function hint(){
   const st=fish.state,age=fish.age;
   let msg='',alert=false;
   const active=st==='charge'||st==='fight',fight=st==='fight';
-  const focus=active||st==='bite'||st==='land'||st==='cast';
+  const focus=active||st==='bite'||st==='land'||st==='cast'||st==='handoff';
   if($('hud').dataset.mode!==st){
     $('hud').dataset.mode=st;
     $('hud').classList.toggle('focus',focus);
@@ -30,14 +30,19 @@ function hint(){
     if(fight){
       alert=fish.easeOff;
       const d=fish.dist*(1-fish.progress);
-      label('meterName','鱼线张力');
+      meter.style.setProperty('--sweet',fish.band.low*100+'%');
+      meter.style.setProperty('--span',2*fish.band.half*100+'%');
+      meter.classList.toggle('precise',fish.boost);
+      label('meterName',fish.boost?'收线 ×1.5':'鱼线张力');
       label('meterValue','距岸 '+d.toFixed(1)+' m');
       meter.style.setProperty('--progress',fish.progress*100+'%');
       if(fish.loose>.8)msg='线松了，快收线';
       else if(alert)msg=gear.down?'松手放线！':'让它游一会儿';
       else if(fish.warn)msg='要冲了，准备松手';
       else if(age<.67&&fish.perfect)msg='漂亮的提竿！';
-      else msg=gear.down?'稳住，继续收线':'按住收线';
+      else if(fish.inZone)msg=gear.down?'稳住，正在加速':'按住加速收线';
+      else if(fish.tension>fish.band.high)msg='松一点，回到绿区';
+      else msg=gear.down?'指针进绿区可加速':'按住收线';
     }else{
       const spot=shoal();
       const dist=Math.hypot(...destination(value).map((x,i)=>x-heel[i]))/18;
@@ -72,10 +77,13 @@ function closeDialog(){
 function choose(action){
   if(action==='close')return closeDialog();
   const [what,num]=action.split(':');
-  const item=dialog==='catch'?fish.catch:journal.kept.splice(+num,1)[0];
-  if(what==='keep'){journal.kept.push(item);notice('已收进鱼篓');audio.cue('tap')}
-  if(what==='free'){sendFish(item,false);notice('它摆了摆尾巴，游回了海里。')}
-  if(what==='feed'){sendFish(item,true);journal.fed++;notice('小猫收下了你的礼物。')}
+  const bag=dialog==='bag';
+  if(!bag&&dialog!=='catch'||bag&&fish.state!=='idle')return;
+  const item=bag?journal.kept.splice(+num,1)[0]:fish.catch;
+  if(!item)return;
+  if(what==='keep')journal.kept.push(item);
+  if(what==='feed')journal.fed++;
+  sendFish(item,what,bag);
   save();
   dialog='';closeDialog()
 }
@@ -119,6 +127,7 @@ function openBag(){
   const found=Object.keys(journal.seen).length;
   modal('bag',bar('今夜的鱼篓')+`
     <div class="totals">篓中 ${journal.kept.length} 件 <i></i> 累计钓获 ${journal.total} 次 <i></i> 喂猫 ${journal.fed} 次</div>
+    ${fish.state!=='idle'&&journal.kept.length?'<p>收竿后可以放生或喂猫。</p>':''}
     <div id="kept"></div>
     <div class="atlas-title">海岸图鉴 <b>${found} / ${species.length}</b></div>
     <div id="atlas"></div><div id="entry"></div>`);
@@ -139,7 +148,7 @@ function openBag(){
     detail.append(small);el.append(detail);
     if(!f.relic){
       for(const [what,name] of [['free','放生'],['feed','喂猫']]){
-        const b=document.createElement('button');b.textContent=name;b.onclick=()=>choose(what+':'+i);el.append(b)
+        const b=document.createElement('button');b.textContent=name;b.disabled=fish.state!=='idle';b.onclick=()=>choose(what+':'+i);el.append(b)
       }
     }
     $('kept').append(el)
@@ -168,7 +177,7 @@ function help(){
       <h3>03　看浮漂</h3>
       <p>浮漂小幅晃动是试探。完全下沉后立刻按下提竿，时机好能抢先收回一段线。</p>
       <h3>04　遛鱼</h3>
-      <p>按住收线。看到冲刺水纹或张力变红就松手，等鱼减速再收。别让鱼线绷断，也别松太久。收竿后可以继续走动。</p>
+      <p>按住收线，松开降张力。白针在移动的绿区内时，收线速度提高 50%。金线表示已收回的距离。鱼冲刺或白针碰到红区时，先松手，别松太久。</p>
     </section>
     <div class="shortcuts"><span>C　点烟、吸一口，长按熄灭</span><span>R　切换电台</span><span>Z / 滚轮　切换近景</span><span>Tab　鱼篓</span><span>H　隐藏界面　 M　声音</span><span>Esc　返回</span></div>
     <div class="actions"><button data-do="close" class="primary">回到海边</button></div>`)

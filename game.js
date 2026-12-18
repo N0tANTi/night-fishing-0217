@@ -1,5 +1,5 @@
 'use strict';
-const tools={C:'抽烟',V:'饮料',B:'打水漂',R:'电台',F:'手电',X:'坐下',Q:'伸懒腰',H:'隐藏'};
+const tools={C:'抽烟',V:'饮料',B:'打水漂',R:'电台',F:'手电',X:'坐下',H:'隐藏'};
 let pointer=null,cDown=-1,keys=new Set(),prev=0,frame=0;
 gear.off=-10;
 function perform(name){gesture.name=name;gesture.start=t}
@@ -23,9 +23,9 @@ function buttons(){
   $('keyX').setAttribute('aria-label',gear.sit?'站起 X':'坐下 X')
 }
 function action(key){
-  if(dialog)return;
+  if(dialog||fish.state==='handoff')return;
   audio.start();
-  if(['C','V','Q','B','X'].includes(key)&&['charge','cast','fight','land'].includes(fish.state))return;
+  if(['C','V','B','X'].includes(key)&&['charge','cast','fight','land'].includes(fish.state))return;
   if(key==='H')return hide();
   if(key==='C'){
     if(gear.lit<0){
@@ -34,7 +34,6 @@ function action(key){
     }else{gear.puff=t;audio.cue('puff')}
   }
   if(key==='V'){perform('V');audio.cue('can')}
-  if(key==='Q'){perform('Q');audio.cue('fold')}
   if(key==='B'&&stones.length===0){perform('B');settle();walk.rest=1;gesture.stone=true}
   if(key==='X'){gear.sit=!gear.sit;audio.cue('fold')}
   if(key==='F'){gear.light=!gear.light;audio.cue('tap');if(gear.light)notice('灯光会照出水下的鱼。',2)}
@@ -42,7 +41,10 @@ function action(key){
     gear.radio=(gear.radio+1)%4;audio.cue('radio');
     $('radioInfo').textContent=['','♫　FM 87.6　深夜钢琴','◌　FM 93.1　海岸气象','· · — ·　AM 217　无名信号'][gear.radio];
     if(gear.radio===2)notice(weather>.1?'海岸气象台　雨带经过，注意风浪。':'海岸气象台　东北风，浪高半米。',4);
-    if(gear.radio===3)notice('……你也睡不着吗？',3.3);
+    if(gear.radio===3){
+      notice('……你也睡不着吗？',3.3);
+      if(!echoes.active)echoes.next=Math.min(echoes.next,t+random(4,8))
+    }
     if(!gear.radio)notice('关掉了收音机。',1.3)
   }
   buttons()
@@ -51,6 +53,7 @@ function beginC(){if(cDown<0)cDown=t}
 function endC(){if(cDown>=0)action('C');cDown=-1}
 function panelToggle(name){
   if(dialog){closeDialog();return}
+  if(['land','handoff'].includes(fish.state))return;
   if(fish.state==='charge')reset();
   settle();keys.clear();cDown=-1;
   if(name==='help')help();else openBag()
@@ -108,7 +111,7 @@ function bind(){
   water.oncontextmenu=e=>{
     e.preventDefault();
     if(fish.state==='idle')goTo(...world(e));
-    else if(fish.state!=='land')reset('收起了鱼线。')
+    else if(!['land','handoff'].includes(fish.state))reset('收起了鱼线。')
   };
   const stick=$('stick');
   function steer(e){
@@ -134,7 +137,7 @@ function bind(){
     }
     if(key==='Escape'){
       walk.target=null;
-      if(gear.hide)hide();else if(gear.close)zoom(false);else if(!['idle','land'].includes(fish.state))reset('收起了鱼线。')
+      if(gear.hide)hide();else if(gear.close)zoom(false);else if(!['idle','land','handoff'].includes(fish.state))reset('收起了鱼线。')
     }else if(key==='Tab')panelToggle('bag');
     else if(key==='Slash')panelToggle('help');
     else if(key==='Z'&&fish.state==='idle')zoom(!gear.close);
@@ -171,7 +174,7 @@ function step(dt){
   move(dt);
   const cycle=t%118;
   weather=ease(55,62,cycle)*ease(89,78,cycle);
-  fishing(dt);poseStep(dt);
+  fishing(dt);updateDelivery(dt);poseStep(dt);updateEcho();
   if(t>noticeEnd)$('notice').classList.remove('visible');
   const minutes=137+Math.floor(t/18);
   const timestamp=String(Math.floor(minutes/60)%12||12).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');

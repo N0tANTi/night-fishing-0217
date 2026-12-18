@@ -26,7 +26,7 @@ const gear={sit:false,seat:0,lit:-1,puff:-10,light:false,radio:0,down:false,hide
 const gesture={name:'',start:-20};
 const v={x:0,y:0,w:1,h:1},lamp=[195,537];
 let t=0,weather=0,aim=-.45,dialog='',noticeEnd=0;
-let catMeal=-50,catArrival=3;
+const catArrival=3;
 const random=(lo,hi)=>mix(lo,hi,Math.random());
 const touch=matchMedia('(pointer: coarse)').matches;
 function notice(text,duration=2.7){
@@ -90,6 +90,8 @@ function press(){
     Object.assign(fish,{progress:fish.perfect?.125:0,tension:fish.perfect?.14:.24,loose:0,tug:0,
       home:fish.pos.slice(),beat:0,runStart:1.45,runDuration:.88,side:Math.random()>.5?1:-1,
       velocity:0,drift:0,alarm:false,spool:0,rushes:0,warn:false,easeOff:false});
+    fish.band={from:random(.32,.54),half:random(.112,.136),end:0};
+    tensionBand();
     splash(...fish.pos,21);audio.cue('hook');
   }
 }
@@ -114,6 +116,19 @@ function pickCatch(){
   const f=species[id],cm=+random(f.min+(f.max-f.min)*(fish.bonus?.28:0),f.max).toFixed(1);
   return {id,cm,grams:Math.max(1,Math.round(cm**3*f.weight*random(.9,1.1))),site:walk.zone}
 }
+// Drift between random targets without ever entering the red part of the reel.
+function tensionBand(){
+  const b=fish.band,a=fish.age;
+  if(a>=b.end){
+    b.from=b.to??b.from;
+    b.to=b.from>.435?random(.306,.397):random(.477,.565);
+    b.start=a;b.end=a+random(1.6,2.65);
+  }
+  const center=mix(b.from,b.to,ease(b.start,b.end,a));
+  b.low=center-b.half;b.high=center+b.half;
+  fish.inZone=fish.tension>=b.low&&fish.tension<=b.high;
+  fish.boost=gear.down&&fish.inZone;
+}
 function updateFight(dt){
   const a=fish.age,f=species[fish.catch.id],distance=fish.dist;
   const force=clamp(.16+fish.catch.cm/102+([2,5].includes(f.id)?.2:0));
@@ -133,11 +148,11 @@ function updateFight(dt){
   const tug=fish.tug;
   const strain=gear.down?.19+force*.09+tug*(.49+.20*force):-.58+tug*.50;
   fish.tension=clamp(fish.tension+strain*dt);
-  if(fish.tension>.73||tug>.45)fish.easeOff=true;
-  else if(fish.tension<.35&&tug<.22)fish.easeOff=false;
+  tensionBand();
+  if(fish.tension>=.73||tug>.45)fish.easeOff=true;
+  else if((fish.tension<.55||fish.inZone)&&tug<.24)fish.easeOff=false;
   fish.loose=fish.tension<.04&&!gear.down?fish.loose+dt:0;
-  const sweet=fish.tension>.25&&fish.tension<.72;
-  const winding=(gear.down?(sweet?1.2:1)*(.25-.056*force)*(1-.86*tug):-.009-.063*tug);
+  const winding=(gear.down?(fish.boost?1.5:1)*(.25-.056*force)*(1-.86*tug):-.009-.063*tug);
   fish.progress=clamp(fish.progress+winding*dt);
   const u=fish.progress;
   const desired=fish.side*(tug*(48+34*force)+12*sin(a*4.3));
@@ -153,7 +168,7 @@ function updateFight(dt){
     fish.beat=a+random(.15,.32)-tug*.08;
     splash(...fish.pos,tug>.27?9:2);
   }
-  if(gear.down&&a>fish.spool){fish.spool=a+.155+.05*tug;audio.cue('reel')}
+  if(gear.down&&a>fish.spool){fish.spool=a+(fish.boost?.105:.155)+.05*tug;audio.cue('reel')}
   if(fish.tension>=1||fish.loose>3.8){
     audio.cue('snap');reset(fish.tension>=1?'断线了。鱼冲刺时先松手。':'鱼线太松，脱钩了。')
   }else if(u>=1){
@@ -201,10 +216,8 @@ function fishing(dt){
     if(a>2.25)reset('鱼饵被叼走了。下次看到浮漂下沉就提竿。')
   }else if(fish.state==='fight')updateFight(dt);
   else if(fish.state==='land'){
-    const u=clamp(a/.95);
-    fish.pos=[mix(fish.home[0],heel[0]+38,u),mix(fish.home[1],heel[1]-65,u)-75*sin(PI*u)];
-    if(a>1.01){
-      transition('idle');showCatch(fish.catch)
-    }
+    const u=clamp(a/.98),[x,y]=carriedFish();
+    fish.pos=[mix(fish.home[0],x,ease(0,1,u))+28*sin(PI*u),mix(fish.home[1],y,u)-84*sin(PI*u)];
+    if(a>1.13)showCatch(fish.catch)
   }
 }

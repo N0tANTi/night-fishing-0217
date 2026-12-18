@@ -3,7 +3,7 @@
 const walk={vx:0,vy:0,phase:0,pace:0,face:1,dirX:1,dirY:0,target:null,marks:[],wet:0,
   stick:null,travel:0,zone:1,rest:0,turn:0};
 const rig={dir:1,seat:0,charge:0,brace:0,pull:0,cast:0,bend:0,flex:0,angle:-.62,turns:0,
-  lift:0,aim:-.45,armX:12,armY:48,lantern:0,gesture:0};
+  lift:0,aim:-.45,armX:12,armY:48,lantern:0,gesture:1,idle:1,winding:0};
 const sites=['月牙礁','灯下浅滩','蓝泪湾'];
 const approach=(a,b,k,dt)=>mix(a,b,1-Math.exp(-k*dt));
 const ground=(x,y)=>y-.79*x-144;
@@ -111,7 +111,10 @@ function poseStep(dt){
   rig.pull=approach(rig.pull,strain+(reel?.20:0),12,dt);
   rig.lift=approach(rig.lift,lift,22,dt);
   rig.brace=approach(rig.brace,+(fighting||casting||st==='charge'||st==='land'||gear.light),13,dt);
-  rig.turns+=dt*(reel?14+7*(1-fish.tug):fighting?-4*fish.tug:0);
+  rig.gesture=approach(rig.gesture,+['idle','wait'].includes(st),13,dt);
+  rig.idle=approach(rig.idle,+(st==='idle'&&walk.pace<.1&&t-gesture.start>3.4),9,dt);
+  rig.winding=approach(rig.winding,+reel,14,dt);
+  rig.turns+=dt*(rig.winding*(12+6*(1-fish.tug)+(fish.boost?5:0))-(fighting?4*fish.tug:0));
   rig.lantern=approach(rig.lantern,+gear.light,14,dt);
   const bob=.035*sin(t*1.9)+.059*walk.pace*cos(walk.phase);
   const lean=walk.pace*.42+gear.seat*.16+.36*walk.turn;

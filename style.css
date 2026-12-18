@@ -65,7 +65,13 @@ kbd{font:12px/18px var(--mono);display:inline-block;text-align:center;letter-spa
 #target{left:var(--sweet);width:var(--span);background:#90ebd968;box-shadow:inset 0 0 0 1px #c2fff3}
 #needle{left:var(--value);width:3px;top:-4px;bottom:-4px;background:white;box-shadow:0 0 4px #051329}
 [data-mode=charge] #gauge.precise,[data-mode=fight] #gauge{--meter:var(--foam)}
-[data-mode=fight] #target{left:73%;width:27%;box-shadow:inset 1px 0 0 #ffb792;background:repeating-linear-gradient(120deg,#ff805944 0 3px,#ff80597d 3px 6px)}
+[data-mode=fight] #rail{height:13px}
+[data-mode=fight] #fill{background:#7995b9;opacity:.72}
+[data-mode=fight] #target{background:#339a76;box-shadow:inset 0 0 0 1px #87e8ae}
+[data-mode=fight] .precise #target{background:#51cf86;box-shadow:inset 0 0 0 1px #cbffc7,0 0 14px #47ffa050}
+[data-mode=fight] .precise #meterName{color:#96ffc2}
+[data-mode=fight] #needle{z-index:1;transform:translateX(-50%);box-shadow:0 0 0 1px #193044,0 1px 6px #051329}
+[data-mode=fight] #rail:after{content:"";position:absolute;inset:0 0 0 73%;box-shadow:inset 1px 0 0 #ffb792;background:repeating-linear-gradient(120deg,#ff805944 0 3px,#ff80597d 3px 6px)}
 [data-mode=fight] #gauge.danger{--meter:#ff916f}
 #haul{display:none;background:#a8c3d456;height:3px;margin-top:10px}
 #haul i{display:block;height:100%;width:var(--progress);background:#f9db9f;box-shadow:0 0 5px #ffb96d80}

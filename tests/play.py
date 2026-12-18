@@ -36,7 +36,8 @@ def play(page, game):
     key.down("c")
     wait("gear.lit<0")
     key.up("c")
-    for letter in "vrbfxqh":
+    assert page.locator("#keyQ").count() == 0
+    for letter in "vrbfxh":
         key.press(letter)
     assert check("gear.radio===1 && gear.sit && gear.light && gear.hide")
     key.press("h")
@@ -49,6 +50,8 @@ def play(page, game):
     wait("fish.state==='bite'")
     mouse.down()
     wait("fish.state==='fight'")
+    assert check("fish.band.low>0 && fish.band.high<.73")
+    assert check("$('target').offsetWidth>0 && $('needle').offsetWidth>0")
     while check("fish.state==='fight'"):
         wait("fish.tension>.75 || fish.state!=='fight'")
         mouse.up()
@@ -58,13 +61,22 @@ def play(page, game):
         if check("fish.state==='fight'"):
             mouse.down()
     wait("dialog==='catch'")
+    assert check("fish.state==='land' && Math.hypot(...fish.pos.map((p,i)=>p-carriedFish()[i]))<.01")
     page.get_by_role("button", name="放入鱼篓").click()
+    wait("delivery?.what==='keep' && !delivery.landed")
+    key.press("Escape")
+    key.press("Space")
+    assert check("fish.state==='handoff' && journal.kept.length===1")
+    wait("delivery?.landed && creel.hit>0 && fish.state==='idle'")
     page.reload()
     wait("frame>2")
     assert check("journal.total===1 && journal.kept.length===1")
     key.press("Tab")
     page.get_by_role("button", name="喂猫").click()
-    assert check("journal.fed===1 && journal.kept.length===0")
+    assert check("journal.fed===1 && journal.kept.length===0 && delivery.bag")
+    wait("delivery?.what==='feed' && catMotion().jump>.88")
+    wait("delivery?.landed && fish.state==='idle'")
+    assert check("kitten.meal===delivery.impact && catMotion().chew>0")
     assert not errors, errors
 
     # Exercise failure branches with an accelerated simulation clock.
@@ -80,7 +92,7 @@ def play(page, game):
     assert not errors, errors
     check("()=>{fish.catch={id:2,cm:31,grams:310,site:2};showCatch(fish.catch)}")
     page.get_by_role("button", name="放生").click()
-    wait("returns.some(f=>!f.feed && f.landed)")
+    wait("delivery?.what==='free' && delivery.landed && fish.state==='idle'")
     assert check("journal.total===2 && journal.kept.length===0")
     key.press("x")
     key.down("d")
@@ -95,7 +107,66 @@ def play(page, game):
     key.press("Escape")
     assert check("fish.state==='idle'")
     assert not errors, errors
+    # For the same fish at rest, compare the exact winding distances on either side of the band.
+    result = check("""()=>{
+      press();release();fishing(1);fish.catch={id:1,cm:27,grams:310,site:0};fishing(9);press();
+      const b=fish.band,span=b.high-b.low;
+      function sample(tension) {
+        fish.tension=tension;fish.progress=0;
+        updateFight(.01);hint();
+        return [fish.progress,fish.boost,$('meterName').textContent]
+      }
+      const slow=sample(.08),fast=sample((b.low+b.high)/2),high=sample(.71);
+      const before=b.low;
+      fish.age=b.end-.001;tensionBand();
+      const moved=Math.abs(b.low-before);
+      const safe=b.low>0 && b.high<.73 && Math.abs(b.high-b.low-span)<.001;
+      reset();return [fast[0]/slow[0],fast[1],fast[2],high[1],moved,safe]
+    }""")
+    assert abs(result[0]-1.5)<.001 and result[1:4] == [True, "收线 ×1.5", False], result
+    assert result[4]>.03 and result[5], result
+    # Out on the other shore, a seated angler can still throw a fish to the cat.
+    key.press("x")
+    wait("gear.seat>.99")
+    check("()=>{fish.catch={id:6,cm:34,grams:500,site:2};showCatch(fish.catch)}")
+    page.get_by_role("button", name="喂猫").click()
+    wait("delivery?.what==='feed' && delivery.landed && fish.state==='idle'")
+    assert check("journal.fed===2 && journal.total===3 && Math.abs(kitten.x-heel[0]+127)<1")
+    assert not errors, errors
     print("PASS", game.name)
+
+
+def encounters(browser, game):
+    page = browser.new_page(viewport={"width": 1136, "height": 720})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(game.resolve().as_uri())
+    check = page.evaluate
+    wait = page.wait_for_function
+    wait("frame>4")
+    check("()=>{action('R');action('R');action('R')}")
+    assert check("gear.radio===3 && echoes.next-t<=8")
+    check("()=>{press();echoes.next=t;updateEcho()}")
+    assert check("!echoes.active")
+    # Start in a reproducible order, while leaving timing and poses live.
+    check("()=>{reset();echoes.pool=['mirror'];updateEcho()}")
+    wait("echoes.active?.kind==='mirror' && t-echoes.active.start>1.5")
+    page.keyboard.down("d")
+    wait("walk.travel>65")
+    delay, separation, size = check("()=>{const p=pastPose();return [t-p.time,heel[0]-p.x,echoes.history.length]}")
+    page.keyboard.up("d")
+    assert .44<delay<.68 and separation>31 and size<=24, (delay, separation, size)
+    check("()=>{beginEcho('angler');heel[0]=echoes.active.x;heel[1]=echoes.active.y;updateEcho()}")
+    assert check("echoes.active.length<1.7 && !pastPose()")
+    wait("!echoes.active")
+    assert check("echoes.next>t")
+    for kind in ("reverse", "shadow"):
+        check("beginEcho('"+kind+"')")
+        wait("t-echoes.active.start>.21")
+    assert check("!dialog && fish.state==='idle' && $('failure').hidden")
+    assert not errors, errors
+    page.close()
+    print("PASS encounters")
 
 
 def mobile(browser, game):
@@ -128,6 +199,15 @@ def mobile(browser, game):
     assert page.evaluate("fish.pos[0]<v.x+v.w && fish.pos[1]>v.y")
     page.locator("#cancel").tap()
     assert page.evaluate("fish.state==='idle'")
+    page.set_viewport_size({"width": 393, "height": 852})
+    page.evaluate("()=>{press();release();fishing(1);fishing(10);press()}")
+    page.wait_for_function("fish.state==='fight' && $('hud').dataset.mode==='fight'")
+    assert page.evaluate("$('rail').getBoundingClientRect().right<innerWidth && $('target').offsetWidth>40")
+    page.locator("#cancel").tap()
+    page.evaluate("()=>{fish.catch={id:0,cm:15,grams:35,site:1};showCatch(fish.catch)}")
+    page.get_by_role("button", name="放入鱼篓").tap()
+    page.wait_for_function("delivery?.landed && fish.state==='idle'")
+    assert page.evaluate("basketBase()[0]>v.x+24 && journal.kept.length===1")
     assert not errors, errors
     context.close()
     print("PASS touch")
@@ -144,5 +224,6 @@ if __name__ == "__main__":
         game = ROOT / ("out/夜钓.html" if args.packed else "index.html")
         play(page, game)
         page.close()
+        encounters(browser, game)
         mobile(browser, game)
         browser.close()

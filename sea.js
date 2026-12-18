@@ -15,6 +15,8 @@ uniform float phase;
 
 uniform sampler2D paper;
 uniform sampler2D person;
+uniform sampler2D past;
+uniform vec4 mirror; // past feet, signed horizontal scale (zero for live) and strength
 out vec4 color;
 
 const float TAU = 6.28318530718;
@@ -218,17 +220,25 @@ void main() {
     rgb+=vec3(13,94,97)*bio*(.56*rim+.72*lacy+band(front-6.,19.)*smoothstep(.87,1.92,salt.b));
     rgb+=vec3(2.45,3.1,4.)*(stipple.r*.8+stipple.g*.28+small.g*.36+wet*salt.w*.54);
 
-    // Mirror the current pose in the thin film. Small changes of normal break the reflection.
-    if (feet.y>-10. && feet.y<143. && abs(feet.x)<95.) {
-        float h=sat(feet.y/105.);
-        float tremor=.22+.68*h+.48*wet;
+    // Only the reflected silhouette can lag. Foam and real footfalls stay live.
+    vec2 base=mirror.z==0. ? feet : p-mirror.xy;
+    if (base.y>-10. && base.y<143. && abs(base.x)<95.) {
+        float h=sat(base.y/105.);
+        float tremor=(.22+.68*h+.48*wet)*(1.-.59*mirror.w);
         vec4 jitter=flow(p/vec2(7.,2.),vec2(2.,18.),7.);
-        vec2 d=vec2(feet.x-3.*h,-feet.y*1.18);
+        vec2 d=vec2(base.x-3.*h,-base.y*1.18);
         d+=vec2(5.*water.z+3.*jitter.x+2.8*salt.a,
                 15.*water.x+10.*jitter.z+6.*salt.z)*tremor;
-        float shape=actor(d).a;
+        vec4 reflection;
+        if(mirror.z==0.) reflection=actor(d);
+        else {
+            vec2 m=(d*vec2(mirror.z,1.)+vec2(112,160))/vec2(192,168);
+            reflection=any(lessThan(m,vec2(0)))||any(greaterThanEqual(m,vec2(1))) ? vec4(0) : texture(past,m);
+        }
         float tint=fall(.36,.79,abs(0.68*jitter.y+.23*salt.g)+.35*h+.24*wet);
-        rgb=mix(rgb,vec3(4,9,22),shape*tint*(.97-.26*wet)*fall(99.,190.,depth)*smoothstep(-2.,3.,feet.y));
+        tint=mix(tint,.89,mirror.w*.61);
+        vec3 shade=vec3(4,9,22)+mirror.w*reflection.rgb*vec3(156,116,115);
+        rgb=mix(rgb,shade,reflection.a*tint*(.97-.26*wet)*fall(99.,190.,depth)*smoothstep(-2.,3.,base.y));
     }
     float reach=smoothstep(-8.,16.,front);
     vec2 rip=(feet+vec2(1.5,2.))*vec2(.76,1.84);
@@ -281,7 +291,7 @@ function createSea(canvas){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const loc={};
-  for(const name of ['view','viewport','time','phase','paper','person','lamp','torch','ember','flare','storm','heel','facing'])
+  for(const name of ['view','viewport','time','phase','paper','person','past','mirror','lamp','torch','ember','flare','storm','heel','facing'])
     loc[name]=gl.getUniformLocation(program,name);
   function tex(unit,filter,name){
     gl.activeTexture(gl.TEXTURE0+unit);
@@ -297,6 +307,8 @@ function createSea(canvas){
     data[i]=r*Math.sin(a); data[i+1]=r*Math.cos(a);
   }
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,512,512,0,gl.RGBA,gl.FLOAT,data);
+  tex(2,gl.NEAREST,'past');
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,192,168,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   tex(1,gl.NEAREST,'person');
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,384,336,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   return (v,t,sprite,pose)=>{
@@ -306,6 +318,13 @@ function createSea(canvas){
       canvas.width=w; canvas.height=h; gl.viewport(0,0,w,h);
     }
     gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,sprite);
+    const echo=pastPose();
+    if(echo){
+      gl.activeTexture(gl.TEXTURE2);
+      gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,echo.mask);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.uniform4f(loc.mirror,echo.x,echo.y,echo.face,echo.strength)
+    }else gl.uniform4f(loc.mirror,0,0,0,0);
     gl.uniform4f(loc.view,v.x,v.y,v.w,v.h);
     gl.uniform2f(loc.viewport,w,h);
     gl.uniform1f(loc.time,t);
