@@ -57,5 +57,7 @@
 
 - `sea.js` 从 Indigo Swash 动画工程移植实时 GLSL 海浪、湿沙、足迹和倒影，加入互动照明。角色和道具由 `actor.js`、`art.js`、`scene.js` 绘制，没有视频底图或生成式图片。
 - `shore.js` 管理步态、运镜和鱼竿回弹，`landscape.js` 绘制礁石和水母。`echoes.js` 调度偶遇并短暂缓存倒影，`delivery.js` 同步手部、鱼、猫和鱼篓的动作。`fishing.js` 管理钓鱼流程，`hud.js` 管理操作提示和图鉴，`game.js` 处理输入与时钟，`opening.js` 控制片头镜头和标题，`sound.js` 用 Web Audio 合成配乐、海浪、音效与广播。所有运行文件都在本项目内。
-- 可选回归测试需要 Python 和 Playwright。运行 `python -m pip install playwright`、`python -m playwright install chromium`，再运行 `python tests/play.py`。打包后加 `--packed` 可检查离线单文件，也可用 `--browser` 指定本机 Chromium 程序。
+- 可选回归测试需要 Python 和 Playwright。运行 `python -m pip install playwright`、`python -m playwright install chromium`，再运行 `python tests/play.py`。打包后加 `--packed` 检查离线单文件，加 `--live` 检查线上试玩版。可用 `--browser` 指定本机 Chromium 程序。
 - 2026-12-18 用 Windows Chromium 验证了单文件版的小猫光标、移动、钓鱼流程、绿区倍率、四种失败分支、钓获动作、存档刷新、倒影延迟、远处钓客、手记音量和从海岸两端远投入篓。浏览器模拟验证了触屏摇杆、抛竿、张力条、入篓和横竖屏切换，未在手机实机测试。项目只同步源码、说明与测试，单文件和预览图在忽略的 `out/` 下。
+
+[当前版本与验证结果](CURRENT_STATE.md) · [GitHub Pages 发布和回滚](docs/runbooks/github-pages.md)

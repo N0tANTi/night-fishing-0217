@@ -1,4 +1,4 @@
-"""Optional end-to-end check. Use an isolated browser profile and local files."""
+"""Optional end-to-end check. Use a fresh browser profile against local files or the public Pages site."""
 from pathlib import Path
 import argparse
 
@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def play(page, game):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(game.resolve().as_uri())
+    page.goto(game)
     check = page.evaluate
     wait = page.wait_for_function
     wait("frame>3", timeout=15000)
@@ -163,14 +163,14 @@ def play(page, game):
         assert check("basketBase()") == basket
         assert check("Math.abs(heel[0]-v.x-v.w*.412)<2")
     assert not errors, errors
-    print("PASS", game.name)
+    print("PASS", game)
 
 
 def encounters(browser, game):
     page = browser.new_page(viewport={"width": 1136, "height": 720})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(game.resolve().as_uri())
+    page.goto(game)
     check = page.evaluate
     wait = page.wait_for_function
     wait("frame>4")
@@ -205,7 +205,7 @@ def mobile(browser, game):
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(game.resolve().as_uri())
+    page.goto(game)
     page.wait_for_function("frame>2")
     session = context.new_cdp_session(page)
 
@@ -250,12 +250,15 @@ def mobile(browser, game):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--browser", help="optional path to a Chromium executable")
-    parser.add_argument("--packed", action="store_true")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--packed", action="store_true")
+    source.add_argument("--live", action="store_true", help="test the deployed GitHub Pages game")
     args = parser.parse_args()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.browser, args=["--enable-gpu"])
         page = browser.new_page(viewport={"width": 1280, "height": 800})
-        game = ROOT / ("out/夜钓.html" if args.packed else "index.html")
+        local = ROOT / ("out/夜钓.html" if args.packed else "index.html")
+        game = "https://n0tanti.github.io/night-fishing-0217/" if args.live else local.resolve().as_uri()
         play(page, game)
         page.close()
         encounters(browser, game)
