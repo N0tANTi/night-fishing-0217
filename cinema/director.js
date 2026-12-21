@@ -21,6 +21,10 @@ window.director=(fps,seconds)=>{
   const paw=$('paw'),tag=$('tag'),drawCat=catBrush(paw);
   paw.style.cssText='position:absolute;width:'+160*px+'px;image-rendering:pixelated';
   tag.style.cssText='position:absolute;font:'+14*px+'px "Microsoft YaHei";letter-spacing:1px;padding:4px 10px;border:1px solid #ffd49880;background:#091426db;color:#ffdfae;border-radius:3px';
+  if(summer){
+    tag.style.background='#133b30ed';tag.style.color='#fff5cc';
+    tag.style.borderRadius='5px';tag.style.padding='7px 13px';
+  }
   const style=document.createElement('style');
   style.textContent=`
     .item.pointed{box-shadow:inset 0 0 0 1px #ffdf9d98,inset 0 -3px 0 #be815f8a;background:#67503a99;color:#ffddab}
@@ -30,6 +34,14 @@ window.director=(fps,seconds)=>{
     button.pointed:not(.item){filter:brightness(1.21)}
     .pointed.pressed{transform:translateY(2px)}
   `;
+  if(summer)style.textContent+=`
+    #panel,#hud{zoom:1.43}
+    #hud{--edge:33px;--slot:56px}
+    #play.quiet{opacity:1}
+    .item.pointed{background:#987035dc}
+    #tools{bottom:var(--edge)}
+    #hint{font-size:17px}
+    #panel{max-height:890px}`;
   document.head.append(style);
   let mx=w*.72,my=h*.63,clicked=-10,down=false,caption='',until=0;
   let travel=null,hover=null;
@@ -86,28 +98,46 @@ window.director=(fps,seconds)=>{
   const marks={};
   function frameAt(i){
     time=i/fps;
-    at(5.3,()=>button('keyV',.73,29));
-    at(6.17,()=>{
-      tap();action('V');zoom(true);
-      $('water').style.transformOrigin='40% 52%';
-      $('water').style.transition='transform .92s cubic-bezier(.22,.6,.27,1)';
-      $('water').style.transform='scale(2.56)'
-    });
-    at(6.44,()=>to([w*.309,h*.697],.7,8));
-    at(9.18,()=>button('keyF',.62,28));
-    at(9.92,()=>{
-      tap();action('F');zoom(false);
-      $('water').style.transform='';$('water').style.transition=''
-    });
-    at(10.06,()=>to([w*.591,h*.258],.81,17));
-    at(10.9,()=>to([w*.798,h*.546],1.08,54));
-    if(time>10.05&&time<12.36){
-      aim=clamp(Math.atan2(my/h*v.h+v.y-heel[1],mx/w*v.w+v.x-heel[0]),-1.14,-.16)
+    if(summer){
+      // Play three real keys on the deck before skimming a stone across the pond.
+      for(const [i,name] of ['A','S','F'].entries()){
+        const key=deckKeys.find(k=>k.label===name);
+        const when=[6.30,6.91,7.64][i];
+        at(when-(i?.48:.93),()=>to(worldPoint(key.x,key.y),i?.39:.85,18));
+        at(when,()=>{tap();if(!playKey(key.x,key.y))throw Error(name);marks.notes=i+1})
+      }
+      at(8.19,()=>button('keyB',.83,39));
+      at(9.19,()=>{tap();action('B')});
+      at(9.58,()=>to([w*.43,h*.78],.88,27));
+      at(10.99,()=>button('keyZ',.72,36));
+      at(11.82,()=>{tap();zoom(true)});
+      at(12.1,()=>to([w*.25,h*.71],.73,16));
+      at(13.44,()=>button('keyZ',.59,36));
+      at(14.16,()=>{tap();zoom(false)})
+    }else{
+      at(5.3,()=>button('keyV',.73,29));
+      at(6.17,()=>{
+        tap();action('V');zoom(true);
+        $('water').style.transformOrigin='40% 52%';
+        $('water').style.transition='transform .92s cubic-bezier(.22,.6,.27,1)';
+        $('water').style.transform='scale(2.56)'
+      });
+      at(6.44,()=>to([w*.309,h*.697],.7,8));
+      at(9.18,()=>button('keyF',.62,28));
+      at(9.92,()=>{
+        tap();action('F');zoom(false);
+        $('water').style.transform='';$('water').style.transition=''
+      });
+      at(10.06,()=>to([w*.591,h*.258],.81,17));
+      at(10.9,()=>to([w*.798,h*.546],1.08,54));
+      if(time>10.05&&time<12.36){
+        aim=clamp(Math.atan2(my/h*v.h+v.y-heel[1],mx/w*v.w+v.x-heel[0]),-1.14,-.16)
+      }
+      at(12.08,()=>button('keyF',.56,27));
+      at(12.72,()=>{tap();action('F')});
+      at(12.94,()=>to(worldPoint(602,660),.49,33));
+      at(13.52,()=>{tap('右键走动',.84);goTo(602,660)});
     }
-    at(12.08,()=>button('keyF',.56,27));
-    at(12.72,()=>{tap();action('F')});
-    at(12.94,()=>to(worldPoint(602,660),.49,33));
-    at(13.52,()=>{tap('右键走动',.84);goTo(602,660)});
     at(14.64,()=>to(pointAtSchool,1.23,78));
     at(16.03,()=>{aim=shoal().dir;press();tap('按住蓄力',.71,true)});
     if(fish.state==='charge'){aim=shoal().dir;[mx,my]=pointAtSchool()}
@@ -147,7 +177,7 @@ window.director=(fps,seconds)=>{
       });
     }
     if(fed>0){
-      at(fed+.22,()=>zoom(true));
+      at(fed+.22,()=>{zoom(true);if(summer)$('water').style.transformOrigin='27% 57%'});
       at(fed+2.55,()=>button('keyH',.52,9));
       at(fed+3.16,()=>{tap();hide();$('restore').hidden=true})
     }
@@ -162,7 +192,7 @@ window.director=(fps,seconds)=>{
     }
     if(i===fps*seconds-1){
       console.log('Shot times',JSON.stringify(marks));
-      if(!boost||!marks.cast||journal.fed!==1||!gear.hide||creel.hit<0||!marks.cola)
+      if(!boost||!marks.cast||journal.fed!==1||!gear.hide||creel.hit<0||(summer?marks.notes!==3:!marks.cola))
         throw Error('Incomplete demonstration '+JSON.stringify(marks))
     }
   }

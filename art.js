@@ -26,7 +26,14 @@ function icon(type){
     for(let i=0;i<=cnt;i++) b(col,mix(x1,x2,i/cnt),mix(y1,y2,i/cnt),width,height);
   };
   const star=(x,z,col)=>{b(col,x-1,z,3);b(col,x,z-1,1,3)};
-  if(type==='moon'||type==='introMoon'){
+  if(type==='Z'){
+    for(let i=0;i<64;i++){const a=i*TAU/64; b(s,Math.round(9+cos(a)*6),Math.round(9+sin(a)*6),2,2)}
+    px(15,15,20,20,y,3,3);b(w,6,9,8,2);b(w,9,6,2,8)
+  }
+  if(summer&&(type==='moon'||type==='introMoon')){
+    for(let i=0;i<8;i++)b(y,Math.round(11+cos(i*.7854)*9),Math.round(11+sin(i*.7854)*9),2,2);
+    for(let i=0;i<24;i++)for(let j=0;j<24;j++)if(Math.hypot(i-11.5,j-11.5)<6.1)b(i+j>24?y:'#fff7bb',i,j)
+  }else if(type==='moon'||type==='introMoon'){
     for(let j=0;j<24;j++)for(let i=0;i<24;i++){
       let a=Math.hypot(i-10,j-12),h=Math.hypot(i-14,j-8);
       if(a<8.8&&h>7.8)b(a>8.2?o:h<8.6?y:'#ffe3a0',i,j);
@@ -120,6 +127,7 @@ function fishArt(f,shade=false){
         if(i===14+Math.round(z*z*-2)&&z<.55)col=shadow;
         if(i<8&&j===16)col=shadow;
       }
+      if(summer&&col&&f.id===1&&i<45&&((i-21)**2+(j-21)**2<56||(i-28)**2+(j-9)**2<34||i>35))col=high;
       if(col)b(col,i,j)
     }
   }

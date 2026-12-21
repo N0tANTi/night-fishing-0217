@@ -141,18 +141,38 @@ function createSoundstage(ac){
     filter.type=i===0?'lowpass':'bandpass';filter.frequency.value=h;filter.Q.value=q;
     n.connect(filter).connect(bus);n.start(0,rand()*9);return bus.gain
   });
+  // A lighter counter-melody for the summer variation.
+  let nextBird=2.2;
+  function pondBar(at,i){
+    const bass=[43,38,40,36,43,38,36,38][i%8];
+    const notes=[[71,74,76,81],[69,66,64,62],[67,71,74,79],[76,74,67,64],
+      [67,71,74,76],[78,81,76,74],[72,76,79,83],[81,78,74,69]][i%8];
+    key(at,bass,.093);key(at+.385,bass+7,.049);key(at+1.59,bass+12,.038);
+    for(const [j,time] of [0,.82,1.19,1.97].entries()){
+      key(at+time,notes[j],j===0?.14:.106);
+      if(j===3)key(at+2.39,notes[j]-12,.048)
+    }
+  }
   let nextBar=-1,barNo=0,lastMix=-1,station=-1,nextRadio=0,beat=0;
   function update(now,state){
     if(nextBar<0)nextBar=now+.27;
     if(nextBar<now-.3)nextBar=now+.02;
-    if(nextBar<now+.28){bar(Math.max(now,nextBar),barNo++);nextBar+=3.2}
+    if(nextBar<now+.28){(summer?pondBar:bar)(Math.max(now,nextBar),barNo++);nextBar+=3.2}
+    if(summer&&now>nextBird){
+      nextBird=now+4+rand()*5;const pan=.78-rand()*1.56;
+      for(let i=0;i<4;i++){
+        const f=1820+i*144+rand()*128;
+        tone(now+i*.153,f,f*1.26,.009,.126,sea,pan,'sine',.033,.09);
+        tone(now+i*.153+.071,f*1.27,f*1.05,.006,.094,sea,pan,'sine',.015,.075)
+      }
+    }
     if(now-lastMix<.066&&station===state.radio)return;
     lastMix=now;
     const a=state.time*TAU/20,swell=.5+.5*sin(2*a-.19+.22*sin(a));
     const wash=.5+.5*sin(2*a-.84+.35*sin(a));
     const wave=.58+.42*cos(5*a+.69*sin(7*a));
     const wet=.82+.23*state.wet;
-    const levels=[.21+.26*swell,.047+.096*wash,.009+.047*wash*wave,.003+.01*wash*wash,.0019+.019*state.weather];
+    const levels=summer?[.073+.027*swell,.03+.024*wash,.016+.008*wave,.006,.002]:[.21+.26*swell,.047+.096*wash,.009+.047*wash*wave,.003+.01*wash*wash,.0019+.019*state.weather];
     surf.forEach((g,i)=>g.setTargetAtTime(levels[i]*wet,now,.17));
     if(station!==state.radio){
       station=state.radio;nextRadio=now+.16;beat=0;
@@ -176,6 +196,7 @@ function createSoundstage(ac){
     }
   }
   function cue(at,name,pan=0){
+    if(summer&&/^key\d+$/.test(name)){key(at,+name.slice(3),.24,fx,pan*.7);return}
     const breeze=(from,to,level,len,delay=0,q=.85,rise=.1)=>air(at+delay,from,to,level,len,pan,q,rise);
     const ping=(h,end,level,len,delay=0,rise=.008,wave='sine')=>tone(at+delay,h,end,level,len,fx,pan,wave,rise);
     function drops(count,scale=1,delay=0){

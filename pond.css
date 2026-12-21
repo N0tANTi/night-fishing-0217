@@ -1,0 +1,40 @@
+.swap{display:block;margin:15px auto 0;color:var(--warm);text-decoration:none;font-size:13px;text-align:center;pointer-events:auto}
+.summer{--ink:#163d35;--warm:#ffdc86;--rice:#fffbed;--mute:#cde3cf;--fine:#f3f2be47}
+.summer #water.zoom{transform:scale(1.29)}
+.summer #hud{background:linear-gradient(#07252553,transparent 17%,transparent 82%,#0b271e63);text-shadow:0 1px 3px #12312f}
+.summer :is(nav,.brand,#play,#tools,#cancel){background:#11382ed9;border:1px solid #ffefa972;box-shadow:inset 0 0 0 2px #0b221d44,0 4px 11px #20341c40;clip-path:none;border-radius:7px}
+.summer nav{padding:2px 12px;gap:8px}
+.summer .brand{padding:2px 14px 2px 7px;height:46px;gap:6px}
+.summer .brand canvas{width:32px;height:32px}
+.summer #panel,.summer #modal[data-kind=catch] #panel{background:linear-gradient(140deg,#264e40,#143832 82%);border-color:#102e24;outline-color:#c5c987;box-shadow:inset 0 0 0 1px #dbcc8b90,0 20px 80px #0c2f29aa;border-radius:6px}
+.summer .slot,.summer #atlas button,.summer .actions button:not(.primary){background:#183c34;border-color:#78926c}
+.summer #atlas button[aria-pressed=true],.summer .actions button:hover{border-color:#ffdfa1;background:#786439;color:#fff0b2}
+.summer #modal{background:#05211d72}
+.summer :is(#panel p,.mix label,.shortcuts,.measure,.totals,.slot small){color:#deecda}
+.summer #play{padding:9px 18px;bottom:var(--edge);max-width:calc(100% - 20px)}
+.summer #hint{font-size:clamp(12px,1.6vh,16px);letter-spacing:.06em}
+.summer #hint:has(#instruction:empty),.summer #play:has(#instruction:empty):not(:has(#gauge:not([hidden]))){display:none}
+.summer #play.quiet{opacity:.83}
+.summer #tools{left:3.05vw;transform:none;gap:0;padding:3px}
+.summer .focus #tools{transform:translateY(135%)}
+.summer .item{width:clamp(40px,5.4vh,54px);height:clamp(40px,5.4vh,54px);border-radius:4px;background:none;box-shadow:none}
+.summer .item:is(:hover,[aria-pressed=true]){background:#f2cf692c}
+.summer #gauge{width:min(370px,48vw)}
+.summer #notice{background:#1b3b30df;color:#fff5c8;border-radius:5px;padding:2px 18px}
+.summer #hud #stick{display:none}
+.summer #opening{background:radial-gradient(ellipse,#0c291719 14%,#092c2d9e);color:#fff8d7}
+.summer #opening:before,.summer #opening:after{background:#0a241e}
+.summer #credits{top:26%;left:69%;text-shadow:0 3px 12px #0d1c11,0 1px 3px #193c10}
+.summer #credits h1{font-size:min(7.4vw,8vh);letter-spacing:.13em}
+.summer .crescent canvas{height:min(4vw,4vh);width:min(4vw,4vh)}
+.summer #opening{background:radial-gradient(ellipse at 69% 27%,#0c2828a8,transparent 45%),linear-gradient(#001e1b61,transparent 60%);}
+.summer .stamp{font-size:min(2.35vw,1.75vh);letter-spacing:.15em;color:#fff9dd;text-shadow:0 1px 4px #0d271c}
+@media(max-width:640px){
+.summer nav{gap:2px;padding:0 6px}.summer .brand{height:42px;padding:2px 9px 2px 4px}
+.summer #tools{left:50%;transform:translateX(-50%);bottom:13px}.summer .item{height:49px;width:52px;padding-bottom:11px}
+.summer .focus #tools{transform:translate(-50%,135%)}
+.summer #play{bottom:82px;padding:6px 13px}
+.summer .focus #play{bottom:16px}
+.summer #gauge{width:68vw}.summer #cancel{bottom:148px}
+}
+@media(max-height:490px){.summer .item{height:42px}.summer #cancel{bottom:12px}.summer #play{padding:5px 10px}}

@@ -15,9 +15,9 @@ function opening(){
   if(t>=5.6||matchMedia('(prefers-reduced-motion: reduce)').matches)return finishOpening();
   const drift=1-ease(-.52,5.26,t);
   locate();
-  v.x+=drift*v.w*.42;v.y-=drift*v.h*.146;
-  $('water').style.transform='scale('+(1+.48*drift)+')';
-  $('water').style.opacity=ease(0,1.22,t);
+  if(!summer){v.x+=drift*v.w*.42;v.y-=drift*v.h*.146}
+  $('water').style.transform='scale('+(1+(summer?.32:.48)*drift)+')';
+  $('water').style.opacity=ease(0,summer?.72:1.22,t);
   $('hud').style.opacity=ease(4.51,5.6,t);
   $('opening').style.setProperty('--matte',(11.7*ease(5.1,3.67,t))+'vh');
   $('opening').style.opacity=ease(5.34,4.14,t);

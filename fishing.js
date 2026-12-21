@@ -1,5 +1,14 @@
 'use strict';
-const species=[
+const species=(summer?[
+  ['杏叶金鱼',7,.15,12,24,.012,'#bb5125','#f59a23','#fff3be','一片杏叶落进池里，又摇着尾巴游走了。'],
+  ['红白锦鲤',9,.44,27,44,.017,'#cf4719','#f87323','#fff7d8','像一封夏天寄来的信，带着几枚朱红的邮戳。'],
+  ['昭和三色',8,.57,23,46,.015,'#2f4640','#e9582b','#faf1ce','黑、白、朱红，悄悄穿过琴音。'],
+  ['黄金锦鲤',9,.18,26,48,.014,'#b27113','#f7b720','#ffed7e','一小束阳光在手心里晃。'],
+  ['浅黄锦鲤',8,.59,28,63,.012,'#314f61','#7797a1','#ffd5a3','蓝灰色的网纹，一格一格像池底的键。'],
+  ['白写',8,.2,22,49,.016,'#293c41','#cedacd','#fffcec','影子一动，白色的尾鳍就露了出来。'],
+  ['丹顶锦鲤',10,.06,32,59,.016,'#cc441d','#ffe9d0','#fff9ee','圆圆的朱砂印，刚好和浮漂一样红。'],
+  ['遗失的发条表',0,0,0,0,0,'#896440','#db9a48','#ffea95','时针刚好走到夏日午后。']
+]:[
   ['银鳞沙梭',5,.12,14,26,.011,'#3e6384','#88b7c6','#deeadf','银白的鳞片沾了一点月光。'],
   ['赤鳍鲷',10,.22,17,37,.019,'#97414e','#ee7962','#ffcb97','鳍尖的红色，像海面熄灭前的晚霞。'],
   ['青花鲭',7,.65,24,44,.012,'#294459','#4099a7','#dbdfc6','蓝绿色的背纹，像一张小小的潮汐图。'],
@@ -8,9 +17,9 @@ const species=[
   ['夜光鳀',5,.21,8,17,.01,'#2562a4','#45e2db','#c0ffee','掌心亮起了一道极小的潮水。'],
   ['月影鲳',12,.06,23,47,.021,'#69477c','#b392cf','#ffe1ed','传说只在凌晨两点的海面露一次脸。'],
   ['停摆的怀表',0,0,0,0,0,'#8b5635','#d09352','#ffe294','表针停在 02:17。背面刻着你的名字。']
-].map(([name,height,stripe,min,max,weight,...rest],id)=>({id,name,height,stripe,min,max,weight,cols:rest.slice(0,3),story:rest[3],relic:!height}));
+]).map(([name,height,stripe,min,max,weight,...rest],id)=>({id,name,height,stripe,min,max,weight,cols:rest.slice(0,3),story:rest[3],relic:!height}));
 
-const saveKey='indigo.0217.journal.1';
+const saveKey=summer?'keypond.journal.1':'indigo.0217.journal.1';
 let journal={seen:{},kept:[],total:0,fed:0};
 try {
   const data=JSON.parse(localStorage.getItem(saveKey));
@@ -43,11 +52,17 @@ function reset(reason){
     splash(...fish.pos,8)
   }
   transition('idle');fish.power=0;
+  if(summer)fish.swimAgain=t;
   if(reason)notice(reason);
 }
 // A projection of the float's landing point. The minimum throw clears the lip
 // of the surf even if the player has moved away from the water.
 function destination(power,direction=aim){
+  if(summer){
+    const range=146+power*clamp(v.h*.18,111,160);
+    return [Math.min(v.x+v.w-40,heel[0]+cos(direction)*range),
+      Math.min(v.y+v.h*.836,heel[1]+sin(direction)*range)]
+  }
   const r=clamp(v.w/1050,.58,1.22);
   const min=Math.max(196*r,ground(...heel)+108);
   const range=min+power*clamp(313*r,143,375);
@@ -57,7 +72,7 @@ function destination(power,direction=aim){
 }
 function shoal(){
   const power=[.40,.62,.79][walk.zone]+.056*sin(t*.56);
-  const dir=[-.69,-.41,-.28][walk.zone]+.044*cos(t*.7);
+  const dir=summer?.825+.087*sin(.52*t):[-.69,-.41,-.28][walk.zone]+.044*cos(t*.7);
   const center=destination(power,dir);
   const radius=clamp(v.w*.056,38,63);
   // The water marker is foreshortened. Test against that same ellipse.
@@ -77,7 +92,7 @@ function press(){
   if(dialog||gear.down)return;
   gear.down=true;
   if(fish.state==='idle'){
-    settle();walk.face=1;
+    fish.retract=null;settle();walk.face=1;
     if(gear.close)zoom(false);
     transition('charge');fish.power=0;fish.tug=0;fish.bonus=false;fish.perfect=false;
     $('notice').classList.remove('visible');
@@ -108,6 +123,7 @@ function release(){
 function pickCatch(){
   // Each stretch has a different pool. Long casts and feeding schools add chances
   // for the rarer catches without locking the rest of the coast out.
+  if(summer)walk.zone=fish.power<.34?0:fish.power>.73?2:1;
   const deep=fish.power>.63;
   const options=[[0,0,2,3,3,4,1,7],[0,0,1,1,2,2,3,4],[5,5,2,3,4,6,1,0]][walk.zone];
   options.push(...(deep?[4,4,5,6,7]:[0,1,3]));
@@ -159,10 +175,14 @@ function updateFight(dt){
   fish.velocity+=((desired-fish.drift)*29-8.3*fish.velocity)*dt;
   fish.drift+=fish.velocity*dt;
   const drift=fish.drift*(1-u)*clamp(distance/18,.5,1);
-  const endX=heel[0]+57,endY=Math.min(heel[1]-20,.79*endX+76);
+  const endX=heel[0]+57,endY=summer?heel[1]+99:Math.min(heel[1]-20,.79*endX+76);
   const x=mix(fish.home[0],endX,u)+drift*.56;
   const y=mix(fish.home[1],endY,u)+drift*.77+sin(8*a)*3;
   const target=[clamp(x,heel[0]+23,v.x+v.w-34),Math.max(y,v.y+76)];
+  if(summer){
+    target[0]=clamp(mix(fish.home[0],endX,u)+drift*.89,v.x+30,v.x+v.w-38);
+    target[1]=clamp(mix(fish.home[1],endY,u)-drift*.35+sin(8*a)*3,pondEdge(target[0])+63,v.y+v.h*.87)
+  }
   fish.pos=fish.pos.map((p,i)=>approach(p,target[i],14,dt));
   if(a>fish.beat){
     fish.beat=a+random(.15,.32)-tug*.08;
@@ -172,6 +192,7 @@ function updateFight(dt){
   if(fish.tension>=1||fish.loose>3.8){
     audio.cue('snap');reset(fish.tension>=1?'断线了。鱼冲刺时先松手。':'鱼线太松，脱钩了。')
   }else if(u>=1){
+    if(summer)fish.swimAgain=t+.63;
     gear.down=false;fish.home=fish.pos.slice();transition('land');splash(...fish.pos,25);audio.cue('land')
   }
 }
@@ -183,7 +204,8 @@ function fishing(dt){
   const a=fish.age;
   if(fish.state==='charge'){
     const steer=Number(keys.has('ArrowDown')||keys.has('S'))-Number(keys.has('ArrowUp')||keys.has('W'));
-    aim=clamp(aim+steer*dt*.83,-1.14,-.16);
+    if(summer)aim=clamp(aim+dt*(steer+Number(keys.has('A')||keys.has('ArrowLeft'))-Number(keys.has('D')||keys.has('ArrowRight'))),.18,1.82);
+    else aim=clamp(aim+steer*dt*.83,-1.14,-.16);
     fish.power=a<1.32?ease(0,1.32,a):.55+.45*cos((a-1.32)*2.34);
   }else if(fish.state==='cast'){
     const u=clamp((a-.215)/(.49+fish.power*.265));

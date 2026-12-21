@@ -52,7 +52,8 @@ function sendFish(item,what,bag){
   const toss=t+(bag?.39:0),releaseAt=toss+.6;
   const impact=releaseAt+({keep:.74+clamp((distance-74)/755)*.95,feed:.71,free:.78})[what];
   const shore=[x+Math.min(172,v.w*.26),Math.min(y-69,.79*(x+100)+50)];
-  const perch=[x-127,y+17];
+  if(summer)shore.splice(0,2,...destination(.58,1.08));
+  const perch=summer?[103,274]:[x-127,y+17];
   delivery={item,what,bag,dir,start:t,toss,releaseAt,impact,perch,distance,arc:76+Math.min(146,distance*.24),
     origin:null,shore,landed:false,catStart:[kitten.x,kitten.y]};
   if(what==='feed')kitten.meal=impact;
@@ -68,7 +69,7 @@ function updateDelivery(dt){
     kitten.x=mix(f.catStart[0],f.perch[0],u);
     kitten.y=mix(f.catStart[1],f.perch[1],u);
     kitten.speed=sin(PI*u)*clamp(Math.hypot(f.catStart[0]-kitten.x,f.catStart[1]-kitten.y)/32)
-  }else if(age>2.1&&t>catArrival){
+  }else if(!summer&&age>2.1&&t>catArrival){
     const [dx,dy]=[x-120-kitten.x,y+23-kitten.y];
     const distance=Math.hypot(dx,dy);
     // Follow at a distance, including when the camp has left the frame.
@@ -83,14 +84,14 @@ function updateDelivery(dt){
     audio.cue(f.what==='keep'&&f.distance>190?'lob':'throw',f.dir*.44)
   }
   const after=t-f.impact;
-  if(f.what==='keep')followShot(f,after);
+  if(!summer&&f.what==='keep')followShot(f,after);
   if(after>=0&&!f.landed){
     f.landed=true;
     if(f.what==='keep'){
       creel.hit=t;notice('已收进鱼篓',1.6);audio.cue('basket',clamp(2*(creel.x-v.x)/v.w-1,-.8,.8));
       $('bag').animate([{transform:'scale(1)'},{transform:'scale(1.13)',color:'#ffcf87'},{transform:'scale(1)'}],330)
     }else if(f.what==='free'){
-      splash(...f.shore,20);audio.cue('splash');notice('它摆了摆尾巴，游回了海里。')
+      splash(...f.shore,20);audio.cue('splash');notice(summer?'它游回了水草间。':'它摆了摆尾巴，游回了海里。')
     }else{audio.cue('cat');notice('小猫在半空中接住了鱼。')}
   }
   if(after>(f.pan?.94:f.what==='feed'?.53:.28)&&fish.state==='handoff')transition('idle');
@@ -188,7 +189,7 @@ function handoffFish(){
       ctx.restore();
       if(u>.91){ctx.beginPath();ctx.rect(v.x,v.y,v.w,by-18-v.y);ctx.clip()}
     }else{
-      x+=Math.max(0,after)*117;y-=Math.max(0,after)*46;
+      x+=Math.max(0,after)*117;y+=Math.max(0,after)*(summer?32:-46);
       angle=1.32+1.38*u+.7*sin(PI*u)+.37*sin(after*13)*u;
       ctx.globalAlpha=1-ease(0,1.2,after)
     }

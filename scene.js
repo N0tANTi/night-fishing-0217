@@ -6,6 +6,7 @@ function resize(){
   const aspect=innerWidth/innerHeight;
   const oldWidth=v.w;
   v.h=Math.round(Math.max(734,536/aspect));v.w=Math.round(aspect*v.h);
+  if(summer){v.h=Math.round(Math.max(640,504/aspect));v.w=Math.round(aspect*v.h)}
   locate();
   if(oldWidth>1 && ['cast','wait','bite','fight'].includes(fish.state)){
     const a=fish.goal;
@@ -17,7 +18,8 @@ function resize(){
     }
     fish.pos[0]+=dx;fish.pos[1]+=dy
   }
-  scene.width=v.w;scene.height=v.h;
+  const ratio=summer?Math.min(1.72,2160/v.w,1900/v.h):1;
+  scene.width=Math.round(v.w*ratio);scene.height=Math.round(v.h*ratio);
   lamp[0]=Math.max(194,394-v.w*(aspect<.86?.34:.412)+35);lamp[1]=539+Math.max(0,lamp[0]-194)*.46;
   ctx.imageSmoothingEnabled=false;
 }
@@ -38,6 +40,13 @@ function ring(x,y,r,alpha,col='#9ed5fb'){
   ctx.globalAlpha=1
 }
 function stone([x,y]){
+  if(summer){
+    for(let i=0;i<4;i++){
+      const dx=[58,56,40,27][i],dy=[138,18,-7,-9][i];
+      stones.push({x,y,dx,dy,h:i?28/i:47,start:t+i*.44});x+=dx;y+=dy
+    }
+    return
+  }
   const count=Math.floor(random(2,6));
   const start=t,far=v.x+v.w-32;
   for(let i=0;i<count;i++){

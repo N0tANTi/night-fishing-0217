@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
-      - 'style.css'
+      - '*.css'
       - '*.js'
       - 'pack.mjs'
       - '.github/workflows/pages.yml'

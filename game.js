@@ -1,5 +1,5 @@
 'use strict';
-const tools={C:'抽烟',V:'冰可乐',B:'打水漂',R:'电台',F:'手电',X:'坐下',H:'隐藏'};
+const tools=summer?{B:'打水漂',Z:'近景',H:'隐藏'}:{C:'抽烟',V:'冰可乐',B:'打水漂',R:'电台',F:'手电',X:'坐下',H:'隐藏'};
 // A separate entry point for recording the same game without the smoking action.
 if(new URLSearchParams(location.search).get('mode')==='cola')delete tools.C;
 let pointer=null,cDown=-1,keys=new Set(),prev=0,frame=0;
@@ -7,6 +7,11 @@ gear.off=-10;
 function perform(name){gesture.name=name;gesture.start=t}
 function zoom(on){
   gear.close=on;
+  if(summer){
+    $('water').style.transformOrigin=((272-v.x)/v.w*100)+'% '+((361-v.y)/v.h*100)+'%';
+    $('water').classList.toggle('zoom',on);
+    $('keyZ').setAttribute('aria-pressed',String(on));return
+  }
   $('water').style.transformOrigin=((heel[0]-v.x)/v.w*100)+'% '+((heel[1]-64-v.y)/v.h*100)+'%';
   $('water').classList.toggle('zoom',on)
 }
@@ -21,6 +26,7 @@ function buttons(){
   for(const key of Object.keys(tools)){
     const b=$('key'+key);b.classList.toggle('on',!!on[key]);b.setAttribute('aria-pressed',String(!!on[key]))
   }
+  if(summer){$('keyZ').setAttribute('aria-pressed',String(!!gear.close));return}
   $('keyX').querySelector('em').textContent=gear.sit?'站起':'坐下';
   $('keyX').setAttribute('aria-label',gear.sit?'站起 X':'坐下 X')
 }
@@ -29,6 +35,7 @@ function action(key){
   audio.start();
   if(['C','V','B','X'].includes(key)&&['charge','cast','fight','land'].includes(fish.state))return;
   if(key==='H')return hide();
+  if(key==='Z'){if(fish.state==='idle')zoom(!gear.close);return}
   if(key==='C'){
     if(gear.lit<0){
       gear.lit=t;gear.puff=t+.83;perform('C');audio.cue('light');
@@ -96,6 +103,10 @@ function bind(){
   }
   function point(e){
     const p=world(e),x=p[0]-heel[0],y=p[1]-heel[1];
+    if(summer){
+      if(y>35||x>50)aim=clamp(Math.atan2(y,x),.18,1.82)
+      return
+    }
     if(x>36||y<-65)aim=clamp(Math.atan2(y,Math.max(12,x)),-1.14,-.16)
   }
   water.onpointermove=point;
@@ -107,7 +118,8 @@ function bind(){
     if(e.button!==0||pointer!==null||dialog)return;
     e.preventDefault();audio.start();
     const p=world(e);
-    if(fish.state==='idle'&&ground(...p)>74&&shoreline(...p)<-5){goTo(...p);return}
+    if(summer&&['idle','wait'].includes(fish.state)&&playKey(...p))return;
+    if(!summer&&fish.state==='idle'&&ground(...p)>74&&shoreline(...p)<-5){goTo(...p);return}
     water.setPointerCapture(e.pointerId);pointer=e.pointerId;
     point(e);press()
   };
@@ -115,7 +127,7 @@ function bind(){
   water.onpointercancel=()=>{pointer=null;if(fish.state==='charge')reset();gear.down=false};
   water.oncontextmenu=e=>{
     e.preventDefault();
-    if(fish.state==='idle')goTo(...world(e));
+    if(fish.state==='idle'){if(!summer)goTo(...world(e))}
     else if(!['land','handoff'].includes(fish.state))reset('收起了鱼线。')
   };
   const stick=$('stick');
@@ -164,8 +176,7 @@ function bind(){
   window.onresize=()=>{
     resize();if(gear.close)zoom(true);
     if(dialog){
-      const pose=figure(t,0);
-      drawWater(v,t,sprite,pose);drawScene(pose)
+      paintGame(0)
     }
   }
 }
@@ -176,18 +187,32 @@ function step(dt){
     if(t-gear.lit>46)stub();
     else if(t-gear.puff>7.6)gear.puff=t;
   }
-  move(dt);
+  if(!summer)move(dt);
   const cycle=t%118;
   weather=ease(55,62,cycle)*ease(89,78,cycle);
-  fishing(dt);stepCola();updateDelivery(dt);poseStep(dt);updateEcho();
+  fishing(dt);stepCola();updateDelivery(dt);poseStep(dt);
+  if(!summer)updateEcho();
   if(t>noticeEnd)$('notice').classList.remove('visible');
-  const minutes=137+Math.floor(t/18);
+  const minutes=(summer?860:137)+Math.floor(t/18);
   const timestamp=String(Math.floor(minutes/60)%24).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
   if($('clock').dataset.time!==timestamp){
     $('clock').dataset.time=timestamp;$('clock').textContent=timestamp
   }
 }
 let drawWater,drawCursor;
+function paintGame(dt){
+  if(summer){
+    drawWater(v,t);drawPond();return
+  }
+  const pose=figure(t,dt);
+  throwStone(pose);
+  drawWater(v,t,sprite,pose);drawScene(pose)
+}
+function throwStone(pose){
+  if(gesture.name==='B'&&gesture.stone&&t-gesture.start>=.73){
+    gesture.stone=false;stone(pose.free)
+  }
+}
 function tick(ms){
   if(!prev)prev=ms;
   const dt=clamp((ms-prev)/1000,0,.1);
@@ -199,23 +224,20 @@ function tick(ms){
       if(dialog)break;
     }
     opening();hint();
-    const pose=figure(t,dt);
-    if(gesture.name==='B'&&gesture.stone&&t-gesture.start>=.73){
-      gesture.stone=false;stone(pose.free)
-    }
-    drawWater(v,t,sprite,pose);
-    drawScene(pose);
+    paintGame(dt);
     frame++
   }
   if(!document.hidden){audio.update();drawCursor(ms)}
   requestAnimationFrame(tick)
 }
 try{
-  drawWater=createSea($('sea'));
+  if(summer)startSummer();
+  const surface=summer?createPond:createSea;
+  drawWater=surface($('sea'));
   if(!drawWater)throw new Error('WebGL 2 is unavailable');
   resize();bind();drawCursor=bindCatCursor();buttons();save();hint();
   opening();
   $('sea').addEventListener('webglcontextlost',e=>{e.preventDefault();$('failure').hidden=false});
-  $('sea').addEventListener('webglcontextrestored',()=>{drawWater=createSea($('sea'));$('failure').hidden=false});
+  $('sea').addEventListener('webglcontextrestored',()=>{drawWater=surface($('sea'));$('failure').hidden=!!drawWater});
   requestAnimationFrame(tick)
 }catch(err){$('failure').hidden=false;console.error(err)}

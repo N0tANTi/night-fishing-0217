@@ -1,8 +1,16 @@
 # 夜钓 · 02:17 AM
 
-**[在线试玩](https://n0tanti.github.io/night-fishing-0217/)** · [冰可乐版（无烟）](https://n0tanti.github.io/night-fishing-0217/?mode=cola)
+**[空格之夏 · 键帽池塘](https://n0tanti.github.io/night-fishing-0217/?scene=keys)** · [夜钓 · 夜海](https://n0tanti.github.io/night-fishing-0217/) · [冰可乐版（无烟）](https://n0tanti.github.io/night-fishing-0217/?mode=cola)
 
 一段可以互动的夜海。你可以坐着等漂，也可以听收音机，往浪尖扔石子，或者把刚钓到的鱼留给岸边的猫。
+
+## 空格之夏
+
+午后的池塘里沉着字母键。坐在长满青苔的键盘上，试着钓起一尾红白锦鲤。空闲或等鱼时，点画面里的字母键可以弹琴。按 B 打水漂、Z 切近景、H 隐藏界面。这个场景采用固定坐姿，有自己的鱼篓和图鉴。按 ? 打开手记，可以切换回夜海。
+
+按住空格键、鼠标左键或长按池面，左右调节落点，松开抛竿。等红漂完全下沉时按下提竿。收线方法与夜海相同。浅投、正常抛竿和远投对应三个不同的鱼群。入篓、放生和喂猫都能保留发现记录。
+
+从源码打开 `index.html?scene=keys`，或打包后直接打开 `out/空格之夏.html`。键帽和苔藓由 `keyscape.js` 绘制，`pool.js` 负责水底、折射和锦鲤的游动，`summer.js` 负责坐姿、竹竿、浮漂和水面细节。视频和在线游戏均实时绘制，不需要外部素材。
 
 ## 打开游戏
 
@@ -12,7 +20,7 @@
 
 鱼篓和图鉴会尽量存入浏览器的 localStorage。线上试玩与本地文件的存档相互独立。请固定使用同一浏览器和文件路径。换路径、使用无痕窗口、禁用存储或清除浏览数据，可能会看不到之前的记录。
 
-## 沿岸走动
+## 夜海 · 沿岸走动
 
 用 WASD 或方向键沿岸走动。也可以点击沙滩、右键指定目的地，或拖动触摸屏左下角的摇杆。坐着时移动会起身。抛竿后人物会站定或坐定，按 Esc、右键或点「收竿」即可继续走动。
 
@@ -35,7 +43,7 @@
 
 散步和等漂时留意远处的钓客、脚下的倒影和逆向收拢的水纹。靠近钓客，他会淡去。走到湿沙上时，偶尔能看到慢半拍的自己。电台切到 AM 217 会缩短等待时间。异象不会改变咬钩、收线或钓获，也不会弹窗打断操作。
 
-## 按键
+## 夜海 · 按键
 
 | 按键 | 操作 |
 | --- | --- |
@@ -51,7 +59,8 @@
 
 先运行 `node pack.mjs`，再在已安装 FFmpeg、Python、Playwright 和 Chromium 的环境中运行 `python cinema/record.py`。录制脚本在独立浏览器会话中按预设时序操作游戏，不会读写玩家存档。演示和游戏共用 `cursor.js` 的小猫光标，旁边的操作字幕和片尾淡出只用于演示。音轨由同一个 Web Audio 引擎离线渲染。
 
-- 录制使用冰可乐版入口，约第 6 到 10 秒演示开罐、喝可乐和收手。完整导出到 `out/夜钓-冰可乐.mp4`，时长 39 秒，1920 × 1080，30 fps，立体声。需要 FFmpeg 支持 libx264 和 AAC。
+- 加 `--summer` 导出 39 秒的 `out/空格之夏.mp4`，1440 × 1440，30 fps，立体声。与 `--draft` 配合使用时将分镜和混音写入 `out/pond-draft/`。与 `--music` 配合可以单独导出夏日配乐。
+- 默认录制使用冰可乐版入口，约第 6 到 10 秒演示开罐、喝可乐和收手。完整导出到 `out/夜钓-冰可乐.mp4`，时长 39 秒，1920 × 1080，30 fps，立体声。需要 FFmpeg 支持 libx264 和 AAC。
 - 可选用 `--browser` 指定本机 Chromium 程序。加 `--draft` 在 `out/draft/` 生成分镜检查图和原始混音。常规镜头每秒两张，喝可乐的近景每秒十张。检查后可丢弃该目录。
 - 单独导出配乐可用 `python cinema/record.py --music`，生成 `out/夜钓-钢琴主题.mp3`，需要 FFmpeg 支持 libmp3lame。
 
@@ -60,6 +69,7 @@
 - `sea.js` 从 Indigo Swash 动画工程移植实时 GLSL 海浪、湿沙、足迹和倒影，加入互动照明。角色和道具由 `actor.js`、`art.js`、`scene.js` 绘制，没有视频底图或生成式图片。
 - `cola.js` 让拉环、气泡、吞咽和开罐声跟随同一个动作时钟。`shore.js` 管理步态、运镜和鱼竿回弹，`landscape.js` 绘制礁石和水母。`echoes.js` 调度偶遇并短暂缓存倒影，`delivery.js` 同步手部、鱼、猫和鱼篓的动作。`fishing.js` 管理钓鱼流程，`hud.js` 管理操作提示和图鉴，`game.js` 处理输入与时钟，`opening.js` 控制片头镜头和标题，`sound.js` 用 Web Audio 合成配乐、海浪、音效与广播。所有运行文件都在本项目内。
 - 可选回归测试需要 Python 和 Playwright。运行 `python -m pip install playwright`、`python -m playwright install chromium`，再运行 `python tests/play.py`。打包后加 `--packed` 检查离线单文件，加 `--live` 检查线上试玩版。可用 `--browser` 指定本机 Chromium 程序。
+- `python tests/summer.py` 检查打包的键帽池塘，支持 `--live` 和 `--browser`。涵盖键帽演奏、锦鲤上钩、鱼篓、喂猫、场景间存档隔离和模拟触屏。
 - 2026-12-18 用 Windows Chromium 验证了单文件版的小猫光标、移动、钓鱼流程、绿区倍率、四种失败分支、钓获动作、存档刷新、倒影延迟、远处钓客、手记音量和从海岸两端远投入篓。浏览器模拟验证了触屏摇杆、抛竿、张力条、入篓和横竖屏切换，未在手机实机测试。项目只同步源码、说明与测试，单文件和预览图在忽略的 `out/` 下。
 
 [当前版本与验证结果](CURRENT_STATE.md) · [GitHub Pages 发布和回滚](docs/runbooks/github-pages.md)

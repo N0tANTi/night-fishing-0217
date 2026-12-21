@@ -12,13 +12,14 @@ function hint(){
     $('hud').classList.toggle('focus',focus);
     $('gauge').hidden=!active;
     $('cancel').hidden=!['wait','bite','fight'].includes(st);
-    $('walkHint').hidden=st!=='idle';
+    $('walkHint').hidden=summer||st!=='idle';
     $('inputIcon').hidden=!['idle','bite','fight'].includes(st);
     $('tools').inert=focus
   }
-  const place=sites[walk.zone]+' · '+(cos(.2*PI*t+.0028*(.786*heel[0]+.618*heel[1]-625)-.85)>0?'涨潮':'退潮');
+  const place=summer?'空格池塘 · 夏日午后':sites[walk.zone]+' · '+(cos(.2*PI*t+.0028*(.786*heel[0]+.618*heel[1]-625)-.85)>0?'涨潮':'退潮');
   if($('brand').title!==place)$('brand').title=place;
   if(st==='idle')msg=touch?'按住海面抛竿':'按住蓄力，松开抛竿';
+  if(st==='idle'&&summer)msg=touch?'长按池面，松手抛竿':'按住鼠标或空格，松开抛竿';
   if(st==='cast')msg=fish.bonus?'正中鱼群':'';
   if(st==='wait')msg=fish.nibble?'轻轻试饵，再等等…':fish.bonus&&age<1.6?'正中鱼群，鱼正在靠近':'留意浮漂';
   if(st==='bite'){msg=touch?'点一下提竿！':'按下提竿！';alert=true}
@@ -51,7 +52,7 @@ function hint(){
       meter.classList.toggle('precise',spot.hit);
       label('meterName',spot.hit?'瞄准鱼群':'抛竿距离');
       label('meterValue',dist.toFixed(1)+' m');
-      msg=spot.hit?'现在松手！':spot.high<spot.low?(aim<spot.dir?'往右瞄准鱼群':'往上瞄准鱼群'):'对准水花，松开抛竿'
+      msg=spot.hit?'现在松手！':spot.high<spot.low?(summer?'左右瞄准鱼群':aim<spot.dir?'往右瞄准鱼群':'往上瞄准鱼群'):'对准水花，松开抛竿'
     }
     meter.classList.toggle('danger',alert)
   }
@@ -60,12 +61,12 @@ function hint(){
   $('play').classList.toggle('quiet',st==='idle'&&(walk.pace>.15||t>11&&age>6));
 }
 function details(item){
-  return species[item.id].relic?'02:17 AM':item.cm.toFixed(1)+' cm　'+(item.grams>=1000?(item.grams/1000).toFixed(2)+' kg':item.grams+' g')
+  return species[item.id].relic?(summer?'14:20':'02:17 AM'):item.cm.toFixed(1)+' cm　'+(item.grams>=1000?(item.grams/1000).toFixed(2)+' kg':item.grams+' g')
 }
 function modal(kind,html){
   gear.down=false;dialog=kind;
   $('modal').dataset.kind=kind;
-  $('panel').setAttribute('aria-label',({bag:'鱼篓',help:'夜钓手记',catch:'钓获'})[kind]);
+  $('panel').setAttribute('aria-label',({bag:'鱼篓',help:summer?'池边手记':'夜钓手记',catch:'钓获'})[kind]);
   $('modal').hidden=false;$('panel').innerHTML=html;$('panel').scrollTop=0;$('panel').focus();
   $('panel').querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>choose(b.dataset.do));
   if(kind!=='catch')$('panel').querySelector('[data-close]').onclick=closeDialog;
@@ -125,16 +126,16 @@ function paintCatch(f){
 }
 function openBag(){
   const found=Object.keys(journal.seen).length;
-  modal('bag',bar('今夜的鱼篓')+`
+  modal('bag',bar(summer?'今日鱼篓':'今夜的鱼篓')+`
     <div class="totals">篓中 ${journal.kept.length} 件 <i></i> 累计钓获 ${journal.total} 次 <i></i> 喂猫 ${journal.fed} 次</div>
     ${fish.state!=='idle'&&journal.kept.length?'<p>收竿后可以放生或喂猫。</p>':''}
     <div id="kept"></div>
-    <div class="atlas-title">海岸图鉴 <b>${found} / ${species.length}</b></div>
+    <div class="atlas-title">${summer?'池塘图鉴':'海岸图鉴'} <b>${found} / ${species.length}</b></div>
     <div id="atlas"></div><div id="entry"></div>`);
   if(!journal.kept.length){
     const empty=icon('basket').cloneNode();
     empty.getContext('2d').drawImage(icon('basket'),0,0);
-    $('kept').innerHTML='<p class="empty">鱼篓是空的，去海边抛一竿吧。</p>';
+    $('kept').innerHTML='<p class="empty">鱼篓是空的，试着抛一竿吧。</p>';
     $('kept').firstChild.prepend(empty)
   }
   for(let i=journal.kept.length-1;i>=0;i--){
@@ -156,8 +157,8 @@ function openBag(){
   function inspect(f){
     const seen=journal.seen[f.id];
     [...$('atlas').children].forEach((el,n)=>el.setAttribute('aria-pressed',String(f.id===n)));
-    const hint=['在灯下浅滩近投','在灯下浅滩等一等','月牙礁的鱼群附近','往月牙礁的浅水抛竿','远投，留心它的冲刺','去蓝泪湾找发光的水纹','在蓝泪湾远投','试试月牙礁的深水'][f.id];
-    const caption=seen?(f.relic?'02:17 AM':'最长 '+seen+' cm'):'线索';
+    const hint=summer?['浮萍下试试短竿','在空格键旁等一等','浮萍附近的鱼群','浅水区，留心金色的鱼影','瞄准树荫远投','树荫下能看见一点白色','远投到树荫深处','试试深水和浅滩'][f.id]:['在灯下浅滩近投','在灯下浅滩等一等','月牙礁的鱼群附近','往月牙礁的浅水抛竿','远投，留心它的冲刺','去蓝泪湾找发光的水纹','在蓝泪湾远投','试试月牙礁的深水'][f.id];
+    const caption=seen?(f.relic?(summer?'14:20':'02:17 AM'):'最长 '+seen+' cm'):'线索';
     $('entry').innerHTML='<small>'+caption+'</small><span>'+(seen?f.story:hint)+'</span>'
   }
   for(const f of species){
@@ -168,22 +169,27 @@ function openBag(){
   inspect(species.find(f=>!journal.seen[f.id])||species[0])
 }
 function help(){
-  modal('help',bar('夜钓手记')+`
+  const shortcuts=summer?
+    ['B　打水漂','Z / 滚轮　近景','Tab　鱼篓','H　隐藏界面','M　声音','Esc　收竿']:
+    [tools.C&&'C　点烟、吸一口，长按熄灭','V　喝冰可乐','R　切换电台','Z / 滚轮　切换近景','Tab　鱼篓','H　隐藏界面　 M　声音','Esc　返回'];
+  modal('help',bar(summer?'池边手记':'夜钓手记')+`
     <p class="location">${$('brand').title}</p>
     <section class="notes">
-      <h3>01　沿岸散步</h3>
-      <p>用 WASD、方向键或左下摇杆走动，也能点沙滩。往左是月牙礁，往右是蓝泪湾。坐着时移动会自动起身。</p>
+      <h3>01　${summer?'弹奏键帽':'沿岸散步'}</h3>
+      <p>${summer?'空闲和等鱼时，轻点画面上的字母键就有琴音。抛竿的远近会影响钓到的鱼种。':
+        '用 WASD、方向键或左下摇杆走动，也能点沙滩。往左是月牙礁，往右是蓝泪湾。坐着时移动会自动起身。'}</p>
       <h3>02　找鱼群</h3>
-      <p>对着海面按住左键或空格，用指针或上下键调整方向。落点进入鱼群、圆圈变金时松开，鱼会更快咬钩。触屏按住水面操作。</p>
+      <p>对着水面按住左键或空格，用指针或${summer?'左右':'上下'}键调整方向。落点进入鱼群、圆圈变金时松开，鱼会更快咬钩。触屏按住水面操作。</p>
       <h3>03　看浮漂</h3>
       <p>浮漂小幅晃动是试探。完全下沉后立刻按下提竿，时机好能抢先收回一段线。</p>
       <h3>04　遛鱼</h3>
       <p>按住收线，松开降张力。白针在移动的绿区内时，收线速度提高 50%。金线表示已收回的距离。鱼冲刺或白针碰到红区时，先松手，别松太久。</p>
     </section>
-    <div class="shortcuts">${tools.C?'<span>C　点烟、吸一口，长按熄灭</span>':''}<span>V　喝冰可乐</span><span>R　切换电台</span><span>Z / 滚轮　切换近景</span><span>Tab　鱼篓</span><span>H　隐藏界面　 M　声音</span><span>Esc　返回</span></div>
-    <div class="mix">${[['music','配乐'],['sea','海浪'],['effects','动作']].map(([id,text])=>
+    <div class="shortcuts">${shortcuts.filter(Boolean).map(title=>'<span>'+title+'</span>').join('')}</div>
+    <div class="mix">${[['music','配乐'],['sea',summer?'溪流':'海浪'],['effects','动作']].map(([id,text])=>
       `<label>${text}<input type="range" min="0" max="100" value="${Math.round(100*audio.levels[id])}" data-level="${id}"></label>`).join('')}</div>
-    <div class="actions"><button data-do="close" class="primary">回到海边</button></div>`);
+    <div class="actions"><button data-do="close" class="primary">${summer?'回到池边':'回到海边'}</button></div>
+    <a class="swap" href="${summer?'?mode=cola':'?scene=keys'}">${summer?'去夜海钓鱼':'去键帽池塘 · 空格之夏'}　↗</a>`);
   for(const input of $('panel').querySelectorAll('[data-level]')){
     input.oninput=()=>audio.adjust(input.dataset.level,+input.value/100);
     input.onkeydown=e=>{if(e.key.startsWith('Arrow'))e.stopPropagation()}

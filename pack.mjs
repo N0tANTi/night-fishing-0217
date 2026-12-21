@@ -6,4 +6,5 @@ const html=read('index.html')
  .replace(/<script src="([^"]+)"><\/script>/g,(_,name)=>'<script>\n'+read(name)+'\n</script>');
 mkdirSync(new URL('out/',import.meta.url),{recursive:true});
 writeFileSync(new URL('out/夜钓.html',import.meta.url),html);
-console.log('out/夜钓.html');
+writeFileSync(new URL('out/空格之夏.html',import.meta.url),html.replace('<html lang="zh-CN">','<html lang="zh-CN" data-keys>'));
+console.log('out/夜钓.html + out/空格之夏.html');

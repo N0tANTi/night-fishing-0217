@@ -4,7 +4,7 @@ const walk={vx:0,vy:0,phase:0,pace:0,face:1,dirX:1,dirY:0,target:null,marks:[],w
   stick:null,travel:0,zone:1,rest:0,turn:0};
 const rig={dir:1,seat:0,charge:0,brace:0,pull:0,cast:0,bend:0,flex:0,angle:-.62,turns:0,
   lift:0,aim:-.45,armX:12,armY:48,lantern:0,gesture:1,idle:1,winding:0};
-const sites=['月牙礁','灯下浅滩','蓝泪湾'];
+const sites=summer?['浮萍浅滩','空格池塘','树荫深处']:['月牙礁','灯下浅滩','蓝泪湾'];
 const approach=(a,b,k,dt)=>mix(a,b,1-Math.exp(-k*dt));
 const ground=(x,y)=>y-.79*x-144;
 function shoreline(x,y){
@@ -23,6 +23,7 @@ function coastPoint(x,y){
   return [x,y]
 }
 function locate(){
+  if(summer){v.x=320-v.w/2;v.y=(640-v.h)*.42;return}
   v.x=Math.round(heel[0]-v.w*(v.w/v.h<.86?.34:.412));
   v.y=Math.round(heel[1]-v.h*(v.w/v.h<.86?.55:.634));
 }

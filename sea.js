@@ -270,7 +270,7 @@ void main() {
     color=vec4(clamp(rgb/255.,0.,1.),1.);
 }`;
 
-function createSea(canvas){
+function seaPipeline(canvas,fragment){
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
   if(!gl) return null;
   const program=gl.createProgram();
@@ -286,10 +286,16 @@ function createSea(canvas){
     vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2);
     gl_Position=vec4(2.*p-1.,0.,1.);
   }`);
-  shader(gl.FRAGMENT_SHADER,shoreFS);
+  shader(gl.FRAGMENT_SHADER,fragment);
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
+  return gl
+}
+function createSea(canvas){
+  const gl=seaPipeline(canvas,shoreFS);
+  if(!gl)return null;
+  const program=gl.getParameter(gl.CURRENT_PROGRAM);
   const loc={};
   for(const name of ['view','viewport','time','phase','paper','person','past','mirror','lamp','torch','ember','flare','storm','heel','facing'])
     loc[name]=gl.getUniformLocation(program,name);
