@@ -1,6 +1,7 @@
 .swap{display:block;margin:15px auto 0;color:var(--warm);text-decoration:none;font-size:13px;text-align:center;pointer-events:auto}
 .summer{--ink:#163d35;--warm:#ffdc86;--rice:#fffbed;--mute:#cde3cf;--fine:#f3f2be47}
-.summer #water.zoom{transform:scale(1.29)}
+.summer #water.zoom{transform:scale(1.55)}
+@media(max-aspect-ratio:4/5){.summer #water.zoom{transform:scale(1.42)}}
 .summer #hud{background:linear-gradient(#07252553,transparent 17%,transparent 82%,#0b271e63);text-shadow:0 1px 3px #12312f}
 .summer :is(nav,.brand,#play,#tools,#cancel){background:#11382ed9;border:1px solid #ffefa972;box-shadow:inset 0 0 0 2px #0b221d44,0 4px 11px #20341c40;clip-path:none;border-radius:7px}
 .summer nav{padding:2px 12px;gap:8px}

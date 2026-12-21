@@ -18,7 +18,7 @@ function resize(){
     }
     fish.pos[0]+=dx;fish.pos[1]+=dy
   }
-  const ratio=summer?Math.min(1.72,2160/v.w,1900/v.h):1;
+  const ratio=summer?Math.min(2.4,2560/v.w,2200/v.h):1;
   scene.width=Math.round(v.w*ratio);scene.height=Math.round(v.h*ratio);
   lamp[0]=Math.max(194,394-v.w*(aspect<.86?.34:.412)+35);lamp[1]=539+Math.max(0,lamp[0]-194)*.46;
   ctx.imageSmoothingEnabled=false;
@@ -275,8 +275,12 @@ function camp(){
   cat();drawBasket()
 }
 function cat(){
-  const {x,y,sx,sy,jump,chew,headX,headY}=catMotion();
-  const walk=kitten.speed,age=t-kitten.meal;
+  const pose=catMotion(),age=t-kitten.meal;
+  if(summer)pondCat(pose);else shoreCat(pose);
+  if(age>.36&&age<2.08)catHeart(age,pose.x,pose.y)
+}
+function shoreCat({x,y,sx,sy,jump,chew,headX,headY}){
+  const walk=kitten.speed;
   ctx.save();ctx.translate(x,kitten.y);
   oval('#0b152789',-4,0,25-10*jump,5-2*jump);
   ctx.translate(0,y-kitten.y);ctx.scale(sx,sy);
@@ -309,18 +313,18 @@ function cat(){
   box(cream,10,-22,5,4);box(cream,4,-19,7,3);box('#302130',9,-24,2,2);box('#ffdc8b',10,-24);box('#291622',14,-23);
   if(t%6.8<.21||chew>.4)box(fur,9,-24,2,1);
   ctx.restore();
-  if(age>.36&&age<2.08){
-    const k=(age-.36)/1.72;
-    ctx.save();ctx.globalAlpha=ease(0,.12,k)*ease(1,.67,k);
-    ctx.translate(x+13+4*sin(k*5),y-35-34*k);
-    const s=1.55+.45*sin(PI*k);
-    ctx.scale(s,s);glow(0,0,10,'#ff805769');
-    box('#ff8069',-2,-1,2,1);box('#ff8069',1,-1,2,1);
-    for(const [i,r] of [3,3,3,2,1,0].entries()){
-      box('#ff8069',-r,i,r*2+1,1)
-    }
-    box('#ffdfb0',-2,1,1,1);ctx.restore()
+}
+function catHeart(age,x,y){
+  const k=(age-.36)/1.72;
+  ctx.save();ctx.globalAlpha=ease(0,.12,k)*ease(1,.67,k);
+  ctx.translate(x+13+4*sin(k*5),y-35-34*k);
+  const s=1.55+.45*sin(PI*k);
+  ctx.scale(s,s);glow(0,0,10,'#ff805769');
+  box('#ff8069',-2,-1,2,1);box('#ff8069',1,-1,2,1);
+  for(const [i,r] of [3,3,3,2,1,0].entries()){
+    box('#ff8069',-r,i,r*2+1,1)
   }
+  box('#ffdfb0',-2,1,1,1);ctx.restore()
 }
 const fishShadow=fishArt(species[2],true);
 function nature(){

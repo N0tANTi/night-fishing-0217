@@ -102,11 +102,13 @@ function drawBasket(){
   const wobble=Math.exp(-8*a)*sin(a*32);
   const open=delivery?.what==='keep'?ease(-.63,-.22,t-delivery.impact)*ease(.37,.12,t-delivery.impact):0;
   ctx.save();
-  oval('#060e2099',x,y+2,23,4);
+  if(summer)oval('#58341f5e',x-4,y,21,4);
+  else oval('#060e2099',x,y+2,23,4);
   ctx.translate(x,y);ctx.rotate(.19*wobble);
   ctx.scale(1+.16*wobble,1-.2*wobble);
-  ctx.drawImage(icon('basket'),-21,-37,42,42);
-  if(open>0){
+  if(summer)pondBasket(open);
+  else ctx.drawImage(icon('basket'),-21,-37,42,42);
+  if(!summer&&open>0){
     oval('#120f20',0,-21,16,5*open);
     line('#ffbf79',1.6,[-17,-21],[-11,-21+4*open],[11,-21+4*open],[17,-21])
   }
@@ -133,6 +135,11 @@ function catMotion(){
 }
 function showFish(item,x,y,size,angle,flip=1){
   ctx.save();ctx.translate(x,y);ctx.scale(flip,1);ctx.rotate(angle);
+  if(summer&&!species[item.id].relic){
+    ctx.translate(-size*.46,0);ctx.scale(-1,1.55);
+    swimKoi(ctx,0,0,0,size,item.id,t*19,.9);
+    ctx.restore();return
+  }
   const art=caughtSprite(item,false);
   const h=size*32/60;
   if(species[item.id].relic)ctx.drawImage(art,-size/2,-h/2,size,h);

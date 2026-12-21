@@ -10,7 +10,7 @@
 
 按住空格键、鼠标左键或长按池面，左右调节落点，松开抛竿。等红漂完全下沉时按下提竿。收线方法与夜海相同。浅投、正常抛竿和远投对应三个不同的鱼群。入篓、放生和喂猫都能保留发现记录。
 
-从源码打开 `index.html?scene=keys`，或打包后直接打开 `out/空格之夏.html`。键帽和苔藓由 `keyscape.js` 绘制，`pool.js` 负责水底、折射和锦鲤的游动，`summer.js` 负责坐姿、竹竿、浮漂和水面细节。视频和在线游戏均实时绘制，不需要外部素材。
+从源码打开 `index.html?scene=keys`，或打包后直接打开 `out/空格之夏.html`。`angler.js` 绘制坐姿、风中的发丝和围巾、手腕与绕线轮。`keyscape.js` 绘制键盘，`pond-props.js` 绘制猫、鱼篓、野花和睡莲。`pool.js` 负责水底、倒影、折射与锦鲤游动，`summer.js` 负责浮漂、水纹和键帽交互。视频和在线游戏均实时绘制，不需要外部素材。
 
 ## 打开游戏
 
@@ -59,7 +59,7 @@
 
 先运行 `node pack.mjs`，再在已安装 FFmpeg、Python、Playwright 和 Chromium 的环境中运行 `python cinema/record.py`。录制脚本在独立浏览器会话中按预设时序操作游戏，不会读写玩家存档。演示和游戏共用 `cursor.js` 的小猫光标，旁边的操作字幕和片尾淡出只用于演示。音轨由同一个 Web Audio 引擎离线渲染。
 
-- 加 `--summer` 导出 39 秒的 `out/空格之夏.mp4`，1440 × 1440，30 fps，立体声。与 `--draft` 配合使用时将分镜和混音写入 `out/pond-draft/`。与 `--music` 配合可以单独导出夏日配乐。
+- 加 `--summer` 导出 39 秒的 `out/空格之夏-精绘版.mp4`，1440 × 1440，30 fps，立体声。与 `--draft` 配合使用时将分镜和混音写入 `out/pond-draft/`。与 `--music` 配合可以单独导出夏日配乐。
 - 默认录制使用冰可乐版入口，约第 6 到 10 秒演示开罐、喝可乐和收手。完整导出到 `out/夜钓-冰可乐.mp4`，时长 39 秒，1920 × 1080，30 fps，立体声。需要 FFmpeg 支持 libx264 和 AAC。
 - 可选用 `--browser` 指定本机 Chromium 程序。加 `--draft` 在 `out/draft/` 生成分镜检查图和原始混音。常规镜头每秒两张，喝可乐的近景每秒十张。检查后可丢弃该目录。
 - 单独导出配乐可用 `python cinema/record.py --music`，生成 `out/夜钓-钢琴主题.mp3`，需要 FFmpeg 支持 libmp3lame。

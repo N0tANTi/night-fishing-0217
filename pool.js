@@ -1,7 +1,7 @@
 'use strict';
 const poolFS=`#version 300 es
 precision highp float;
-uniform sampler2D deck, silt, scales, paper;
+uniform sampler2D deck, silt, scales, actor, paper;
 uniform vec4 view;
 uniform vec2 viewport;
 uniform vec3 note;
@@ -17,7 +17,8 @@ float canopy(vec2 p){
 void main(){
   vec2 uv=vec2(gl_FragCoord.x/viewport.x,1.-gl_FragCoord.y/viewport.y);
   vec2 p=uv*view.zw+view.xy;
-  float grain=n(floor(p*1.44)+.5)-.5;
+  float grain=n(floor(p*1.64)+.5)-.5;
+  float tooth=soft(vec2(.37,.74)*p)+.47*soft(p*.127)-.735;
   float edge=p.y-419.+.43103448*(p.x-76.);
   float end=p.y-419.-.95238*(p.x-76.);
   float d=max(edge,end);
@@ -31,10 +32,16 @@ void main(){
   vec3 col;
   if(d<3.&&stone.a>.99){
     col=stone.rgb;
-    float leaf=smoothstep(.44,.53,ca+(157.-p.y)*.0018);
+    float leaf=smoothstep(.433,.544,ca+(157.-p.y)*.0018+.047*tooth);
     float depth=1.-smoothstep(-56.,256.,p.y);
     vec3 cool=col*vec3(.54,.70,.66)+vec3(.012,.09,.122);
     col=mix(col*vec3(1.02,1.025,1.01),cool,clamp(.66*leaf+.42*depth+.28*shade,0.,1.));
+    // Sun across the worn shoulders of the keys and reflected green from below.
+    vec2 du=vec2(1.25,-1.75)/view.zw;
+    float bevel=clamp(stone.r-texture(deck,uv-du).r,0.,.36);
+    float warm=1.-smoothstep(.0,.19,abs(ca+(157.-p.y)*.0018-.47));
+    col+=vec3(.34,.31,.22)*bevel+vec3(.086,.042,.004)*warm;
+    col+=vec3(.062,.072,.052)*tooth+vec3(.015,.058,.045)*smoothstep(-35.,2.,d);
     col+=vec3(.21,.16,.07)*drop;
   }else{
     vec2 q=k*vec2(.016,.067);
@@ -53,21 +60,42 @@ void main(){
     float clear=smoothstep(54.,206.,gap+30.*curl.x);
     float drift=soft(p*.006+curl*.19+t*.094);
     float gold=clamp(clear*(light+drift*.45),0.,1.);
-    bed=mix(vec3(.012,.139,.149),bed*vec3(.81,.932,.86),gold);
+    bed=mix(vec3(.008,.177,.202),bed*vec3(.69,.91,.84),gold);
     float line=abs(soft(p*.051+offset*.118+wind*.35)-.54);
     bed+=vec3(.11,.15,.095)*(1.-smoothstep(.015,.11,line))*gold*gold;
     vec3 deep=vec3(.015,.151,.165)+vec3(.05,.11,.098)*drift;
     col=mix(deep,bed,.89);
-    col+=vec3(.072,.13,.014)*clear;
+    col+=vec3(.066,.145,.035)*clear;
+    // Light focuses into moving filaments on submerged keys.
+    float caustic=abs(soft(p*.022+curl*.68+wind*.15+offset*.052)-.53);
+    col+=vec3(.18,.2,.107)*gold*gold*(1.-smoothstep(.007,.063,caustic));
+    col+=vec3(.0,.056,.046)*sin(d*.023+curl.y*4.)*clear;
     col*=1.-.29*(1.-smoothstep(41.,83.,gap));
     col=mix(col,side.rgb*vec3(.82,.95,.92),side.a*.91);
     vec4 carp=texture(scales,uv+offset*.46/view.zw);
     float shadow=texture(scales,uv+(offset-vec2(6.,16.))/view.zw).a;
     float swim=smoothstep(36.,52.,gap);
     col=mix(col*(1.-.38*shadow*swim),carp.rgb*(1.05-.2*shade),carp.a*swim);
+    // Perspective foreshortening of the reflected figure. Streaks break up
+    // progressively farther away from each foot, leaving gaps over the koi.
+    float foot=p.y-390.+.44*(p.x-310.);
+    float ripple=clamp(foot/109.,0.,1.);
+    vec2 mir=vec2(p.x-ripple*7.,388.-foot*1.22);
+    mir+=offset*vec2(1.6,1.2)*(1.4+ripple*3.4);
+    vec4 ref=texture(actor,(mir-vec2(120.,40.))/vec2(390.,380.));
+    float reflectivity=ref.a*(.55+.35*h.y-.22*ripple)*smoothstep(0.,16.,foot)*(1.-smoothstep(64.,156.,foot));
+    col=mix(col,ref.rgb*vec3(.82,.69,.72)+vec3(.01,.054,.036),reflectivity*(1.-carp.a*.6));
     float crest=h.x+.23*curl.y+.07*grain;
     float sky=smoothstep(.12,.63,crest)*(.3+.66*ca);
-    col=mix(col,vec3(.26,.60,.91),sky*.87);
+    col=mix(col,vec3(.35,.74,.96),sky*.83);
+    // A path of sun flecks breaks over the reflected sky.
+    float glint=exp(-pow(abs((p.x+.57*p.y-740.)/115.+curl.x*.7),2.));
+    float gleam=smoothstep(.24,.62,crest+.22*tooth);
+    float edgeLight=1.-smoothstep(14.,89.,abs(gap-60.));
+    col+=vec3(.55,.60,.41)*gleam*(.26+.71*glint+.48*edgeLight);
+    col+=vec3(.33,.37,.32)*smoothstep(.37,.49,crest+.33*grain)*glint;
+    col+=vec3(.076,.094,.067)*glint*clear;
+    col+=vec3(.03,.074,.08)*edgeLight*(.54+curl.y);
     col+=vec3(.33,.40,.32)*smoothstep(.48,.78,crest);
     col+=vec3(1.,.98,.81)*smoothstep(.745,.81,crest);
     col+=.53*vec3(.83,.91,.66)*(1.-smoothstep(0.,2.6,abs(d-5.+h.x*3.)));
@@ -84,11 +112,11 @@ function createPond(canvas){
   const program=gl.getParameter(gl.CURRENT_PROGRAM);
   const field=name=>gl.getUniformLocation(program,name);
   const view=field('view'),viewport=field('viewport'),time=field('t'),note=field('note');
-  for(const [unit,name] of ['deck','silt','scales','paper'].entries()){
+  for(const [unit,name] of ['deck','silt','scales','actor','paper'].entries()){
     gl.activeTexture(gl.TEXTURE0+unit);
     gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
     for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
-    if(unit!==3)for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+    if(unit!==4)for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
     gl.uniform1i(field(name),unit)
   }
   const noise=new Uint8Array(512*512*2),rng=prng(9403);
@@ -99,8 +127,8 @@ function createPond(canvas){
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)
   }
   let school,cache='';
-  return (v,t)=>{
-    const scale=Math.min(1.72,1920/v.w,1720/v.h);
+  return (v,t,actor)=>{
+    const scale=Math.min(2.05,2112/v.w,1800/v.h);
     const w=Math.round(v.w*scale),h=Math.round(v.h*scale);
     const size=[v.x,v.y,w,h].join('/');
     if(size!==cache){
@@ -111,12 +139,12 @@ function createPond(canvas){
       }
       const land=layer(scale),bed=layer(scale);
       keyGarden(land,bed,v);upload(0,land.canvas);upload(1,bed.canvas);
-      school=layer(1.05);
+      school=layer(1.48);
       gl.uniform4f(view,v.x,v.y,v.w,v.h);gl.uniform2f(viewport,w,h)
     }
     school.clearRect(v.x,v.y,v.w+1,v.h+1);
     drawSchool(school);
-    upload(2,school.canvas);gl.uniform1f(time,t);
+    upload(2,school.canvas);upload(3,actor);gl.uniform1f(time,t);
     const k=keyTone.key;
     gl.uniform3f(note,k?.x||0,k?.y||0,ease(.46,0,t-keyTone.at));
     gl.drawArrays(gl.TRIANGLES,0,3)

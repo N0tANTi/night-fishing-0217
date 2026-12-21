@@ -1,126 +1,5 @@
 'use strict';
-// Seated rig. Coordinates share the keyboard's 640-unit square with the fish and line.
 const keyTone={at:-10,key:null};
-function summerAngler(){
-  const [x,y]=heel,hold=handling(),g=ctx;
-  const wind=sin(t*2.34)*1.5+sin(t*4.6)*.66;
-  const breath=sin(t*2.6);
-  const tug=rig.pull,cast=rig.cast,back=rig.charge,rise=rig.lift;
-  const lean=breath*.82-7*back-6*tug+10*cast-5*rise+hold.lean;
-  const bob=.93*breath-2*tug+2*cast-3*rise;
-  const stoneAge=gesture.name==='B'?t-gesture.start:3;
-  const windUp=ease(0,.46,stoneAge)*ease(.74,.49,stoneAge);
-  const throwOut=ease(.47,.72,stoneAge)*ease(1.32,.8,stoneAge);
-  const blend=hold.weight;
-  g.save();g.translate(x,y);g.lineJoin='round';g.lineCap='round';
-  const skin='#ed9465',blush='#d57952',sun='#ffce93',ink='#5f3926',fold='#c6c8aa',white='#fff9dc';
-  function shape(d,c,s=ink,w=1.1){
-    const p=new Path2D(d);g.fillStyle=c;g.fill(p);
-    if(s){g.lineWidth=w;g.strokeStyle=s;g.stroke(p)}
-  }
-  function stroke(d,c,w=1){g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D(d))}
-  function limb(a,b,thick,to){
-    const k=Math.atan2(b[1]-a[1],b[0]-a[0]),len=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    g.save();g.translate(...a);g.rotate(k);
-    shape('M0 '+(-thick)+' Q'+len*.54+' '+(-thick*.95)+' '+len+' '+(-to)+' L'+len+' '+to+' Q'+len*.4+' '+(thick+1)+' 0 '+thick+'a'+thick+' '+thick+' 0 0 1 0 '+-2*thick,skin,ink,1);
-    line(sun,1.65,[0,-thick*.61],[len*.38,-thick*.65],[len,-to*.64]);
-    line('#bd6547',1,[0,thick*.66],[len*.6,to*.89],[len,to*.62]);g.restore()
-  }
-  oval('#484a2894',-4,-1,36,10);
-  const feet=[];
-  for(let i=1;i>=0;i--){
-    const footX=(i?59:39)+(i?4:6)*sin(t*2.23+i*2.8)+cast*7-tug*3;
-    const footY=(i?53:66)+4*cos(t*2.23+i*2.8)-6*cast;
-    const knee=i?[33,-9]:[25,-3];
-    const foot=[footX,footY];
-    feet.push([x+footX+4,y+footY+5]);
-    limb(knee,foot,6.3,2.9);
-    g.save();g.translate(...foot);g.rotate(.19*sin(t*2.23+i*2.8)-i*.21);
-    shape('M-3 -3 Q-4 1 -2 4 L5 12 Q12 14 10 10 L3 -2 L2 -4',skin,ink,.86);
-    line(sun,1.7,[1,-2],[5,6],[9,10]);line(blush,1.2,[-2,0],[1,5],[6,10]);g.restore();
-    if(i)line('#88412f65',4,knee,foot)
-  }
-  // The elbow follows two links, keeping the palm on the moving cane.
-  const pivot=[25+lean*.86-11*back-4*tug+cast*8,-12+bob-18*back-11*tug-11*rise];
-  const theta=-.746+.021*breath-1.22*back+.43*cast-.28*tug-.42*rise;
-  const bend=.94+.86*tug+1.02*cast+.4*rise-.83*back+sin(t*7)*.035;
-  const pole=[pivot];
-  for(let i=0;i<24;i++){
-    const a=theta+bend*((i+.5)/24)**1.47;
-    pole.push([pole[i][0]+cos(a)*7.92,pole[i][1]+sin(a)*7.92])
-  }
-  const far=pole[5],near=pivot.slice();
-  near[0]=mix(near[0],-34,windUp);near[1]=mix(near[1],-35,windUp);
-  near[0]+=throwOut*28;near[1]-=throwOut*27;
-  if(blend){near[0]=mix(near[0],hold.hand[0],blend);near[1]=mix(near[1],hold.hand[1],blend)}
-  function arm(a,b,front){
-    const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.max(1,Math.hypot(dx,dy));
-    const reach=front?27:29,depth=Math.min(17,Math.sqrt(Math.max(25,reach*reach-l*l/4)));
-    const elbow=[a[0]+dx*.51-dy/l*depth,a[1]+dy*.51+dx/l*depth];
-    limb(a,elbow,4.6,3.54);limb(elbow,b,3.62,2.65);
-    oval(skin,...elbow,3.5,3.5)
-  }
-  arm([11+lean,-55+bob],far,false);
-  // Breezy cotton skirt, layered hems, linen folds, and a small belt.
-  g.save();g.translate(0,wind*.33);
-  shape('M-20 -32 C-25 -17 -41 -11 -34 -2 Q-29 4 -20 6 L-12 19 Q-11 25 -6 23 L5 22 Q13 26 18 20 Q20 15 19 10 Q24 3 29 1 Q32 -6 38 -7 L34 -14 Q24 -23 4 -27 Z',white,'#6e6544',1.42);
-  shape('M-19 -30 Q-32 -14 -28 -4 Q-25 1 -11 0 L-2 3 Q-11 5 -18 4 Q-17 10 -12 15 L-4 21 Q-8 23 -12 20 L-20 6 Q-45 3 -31 -16Z',fold,null);
-  shape('M-13 -22 Q4 -16 18 -16 Q4 -10 -8 -12 Q5 -6 16 -5 Q-2 -2 -17 -13 Q-13 -6 1 -3 Q-25 -5 -13 -22', '#d9d6b5',null);
-  shape('M-5 2 Q13 1 24 -9 L13 5 Q9 12 9 18 L5 8 Q3 16 7 20 Q-1 17 -3 9 L-10 7', '#e1dfbf',null);
-  stroke('M-28 -14 Q-31 3 -9 2 M-16 9 Q-4 23 4 20 M12 22 Q16 11 13 9 Q24 -2 28 -2','#b49862',.82);
-  stroke('M-25 -10 Q-23 -4 -13 -4 M-15 -16 Q1 -10 5 -11 M-11 6 Q-3 7 0 10 M4 -8 Q12 -5 20 -11','#fffef3',2.2);
-  g.restore();
-  g.save();g.transform(1,0,-lean/52,1-bob/52,0,0);
-  shape('M-6 -75 L-10 -61 L-16 -58 L-17 -37 L4 -36 L16 -55 L6 -60 L7 -72Z',skin);
-  shape('M-17 -57 Q-11 -63 -8 -59 Q-6 -47 4 -46 L11 -59 L14 -57 Q12 -51 19 -42 Q18 -33 9 -29 L12 -23 Q-5 -18 -20 -27 Q-16 -39 -17 -57Z',white,'#6d6444');
-  shape('M-17 -54 L-8 -46 Q-4 -35 9 -35 L4 -32 L9 -29 L-17 -26Z',fold,null);
-  stroke('M-8 -59 Q-4 -48 4 -46 L10 -58 M-18 -33 L-6 -29 L9 -28','#c3b580',1.1);
-  stroke('M-19 -28 Q-9 -23 9 -26','#688980',3.6);
-  g.save();g.translate(2,-66);g.rotate(-.25*tug+.1*cast+hold.look*.016+.037*breath);
-  const hair='#443124',dark='#322b20';
-  shape('M-16 -8 Q-10 -23 6 -15 Q16 -10 13 -4 L15 0 L12 2 Q12 9 6 10 L-8 6 L-18 10Z',skin);
-  shape('M-8 -4 L12 -4 L14 0 L10 2 L-7 3', '#b96943',null);
-  line('#42271b',1.6,[9,-1],[11,-1]);line('#ab5336',.8,[10,5],[12,5]);
-  shape('M-14 -16 L4 -17 Q10 -7 5 0 Q2 -8 2 -3 Q1 7 -3 11 Q-3 6 -5 5 L-13 14 L-19 11Z',hair,dark);
-  for(let i=0;i<6;i++){
-    const px=-13-i*.77+wind*i*.41,py=10+i*4.4;
-    oval(dark,px,py,4.7-i*.31,4.5);
-    oval('#754226',px+1.1,py-.67,2.62-i*.22,2.5);
-    line('#a56a38',.73,[px+1,py-2],[px+2,py])
-  }
-  line('#c73e1a',3.1,[-19+wind*2,32],[-14+wind*2,33]);
-  stroke('M4 -5 Q9 6 4 15 Q14 16 10 23',hair,2);
-  // Straw brim, coiled weave and a tied tomato-red ribbon.
-  g.rotate(-.126+.023*wind);
-  shape('M-35 -10 Q-32 -15 -18 -17 L14 -18 Q27 -17 35 -11 Q39 -5 14 -4 Q-2 -2 -27 -5 Q-37 -7 -35 -10', '#efb962',ink);
-  for(let i=0;i<5;i++)stroke('M-32 '+(-10+i*.6)+' Q-1 '+(-4+i*.9)+' 33 '+(-11+i*.8),i%2?'#b06c31':'#ffd986',.72);
-  shape('M-17 -12 Q-15 -26 -12 -27 Q-4 -30 9 -27 Q13 -26 16 -12 Q1 -6 -17 -12','#efb460',ink);
-  for(let i=0;i<8;i++)stroke('M-13 '+(-26+i*1.6)+' q11 4 25 0',i%2?'#ffe39d':'#d59045',.66);
-  stroke('M-11 -26 Q-2 -28 8 -25 M-32 -11 L-22 -14','#fff5c8',1.5);
-  shape('M-16 -16 Q-1 -12 15 -17 L16 -12 Q-2 -6 -17 -12Z','#ac4124','#873f22',.7);
-  line('#ffe77b',1,[-14,-12],[-1,-10],[12,-12]);
-  shape('M-15 -13 Q-24 0 '+(-35+wind)+' 1 L-32 4 Q-23 5 -14 -9 L-24 4 L-19 3 L-13 -12Z','#c84a2a','#782c21',.7);
-  for(let i=0;i<6;i++)oval(white,-14+3*cos(i*1.05),-14+2.6*sin(i*1.05),1.7,1.6);
-  oval('#ffc338',-14,-14,2,2);g.restore();g.restore();
-  arm([-11+lean,-52+bob],near,true);
-  // Bamboo blank. Keep fixed distances between knots as it bends.
-  const butt=[pivot[0]-cos(theta)*28,pivot[1]-sin(theta)*28];
-  line('#533619',5.3,butt,pivot,far);line('#f4d28a',3.2,butt,pivot,far);
-  for(let i=0;i<24;i++){
-    const a=pole[i],b=pole[i+1],w=4.24-i*.122;
-    line('#4b3819',w,a,b);line('#ffda82',w*.52,[a[0],a[1]-.5],[b[0],b[1]-.5]);
-    if(i%4===3)oval('#594720',...b,w*.65,w*.59)
-  }
-  for(const [px,py] of [far,near]){
-    oval(ink,px,py,5,4.1);oval(skin,px+.16,py-.3,4.5,3.4);
-    for(let i=-1;i<2;i++)line(sun,1,[px+i*2-1,py-2],[px+i*2+1,py]);
-  }
-  if(stoneAge<.73)oval('#768982',...near,4,3);
-  g.restore();
-  fish.tip=[x+pole[24][0],y+pole[24][1]];
-  return {feet,free:[x+near[0],y+near[1]]}
-}
-
 function startSummer(){
   document.body.classList.add('summer');
   document.title='空格之夏 · 键帽池塘';
@@ -220,6 +99,7 @@ const pondLeaves=(()=>{
   return plants
 })();
 function pondLife(){
+  pondLilies();
   for(const plant of pondLeaves){
     const [x,y,n,p]=plant;
     const active=['wait','bite','fight'].includes(fish.state);
@@ -261,14 +141,20 @@ function pondLife(){
     line('#7e5826',.94,[x,y-2],[x,y+2])
   }
 }
-function drawPond(){
+function drawPond(pose){
   ctx.save();ctx.scale(scene.width/v.w,scene.height/v.h);ctx.translate(-v.x,-v.y);
   ctx.clearRect(v.x,v.y,v.w,v.h);
   pondLife();showKeyNotes();drawBasket();cat();
-  const pose=summerAngler();throwStone(pose);
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(pondActor,120,40,390,380);throwStone(pose);
   for(const [i,[x,y]] of pose.feet.entries()){
     const u=(t*.72+.5*i)%1;
-    for(let j=0;j<14;j++)box(j%3?'#feab7266':'#39584675',x+3*sin(t*4+j*1.23)-3,y+3+j*1.25,5-j*.18,1);
+    oval('#80caba9c',x+.4,y+1.38,6.3,1.77);
+    for(let j=0;j<16;j++){
+      const wave=sin(t*3+j*1.86);
+      box(j%3?'#ffaa6a76':'#74fdec66',x+3*wave-3,y+2+j*1.17,4+wave,1);
+    }
+    line('#fffced',1.16,[x-6,y],[x-3,y+1],[x+3,y+1],[x+7,y-.56]);
     ring(x,y,6+24*u,.94*(1-u),'#fffde5');ring(x,y,7+12*u,.76*(1-u),'#edfcfa');
     if(u<.28){
       for(let k=0;k<6;k++)box('#fff9e8ac',x+cos(k*5)*u*58,y-11*sin(u/.28*PI)*sin(k)**2,1.4,1.6)

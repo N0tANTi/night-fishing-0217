@@ -70,7 +70,7 @@ def render(directory, args):
                         '-i',str(directory / 'video.mp4'),'-i',str(directory / 'mix.wav'),
                         '-af',f'afade=t=in:d=0.38,afade=t=out:st={SECONDS-2.4}:d=1.97,loudnorm=I=-17:TP=-1.7:LRA=10',
                         '-c:v','copy','-c:a','aac','-ar','48000','-b:a','256k','-movflags','+faststart',
-                        str(OUT / ('空格之夏.mp4' if args.summer else '夜钓-冰可乐.mp4'))],check=True)
+                        str(OUT / ('空格之夏-精绘版.mp4' if args.summer else '夜钓-冰可乐.mp4'))],check=True)
 
 
 if __name__=='__main__':

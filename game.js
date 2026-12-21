@@ -8,7 +8,7 @@ function perform(name){gesture.name=name;gesture.start=t}
 function zoom(on){
   gear.close=on;
   if(summer){
-    $('water').style.transformOrigin=((272-v.x)/v.w*100)+'% '+((361-v.y)/v.h*100)+'%';
+    $('water').style.transformOrigin=(((v.w<=600?272:180)-v.x)/v.w*100)+'% '+((361-v.y)/v.h*100)+'%';
     $('water').classList.toggle('zoom',on);
     $('keyZ').setAttribute('aria-pressed',String(on));return
   }
@@ -202,7 +202,8 @@ function step(dt){
 let drawWater,drawCursor;
 function paintGame(dt){
   if(summer){
-    drawWater(v,t);drawPond();return
+    const pose=summerAngler();
+    drawWater(v,t,pondActor);drawPond(pose);return
   }
   const pose=figure(t,dt);
   throwStone(pose);

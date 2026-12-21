@@ -193,4 +193,5 @@ function keyGarden(land,bed,bounds){
     const [x,y]=pt(u,range(.05,.18));moss(x,y,range(4,12),rand()<.16)
   }
   for(let i=0;i<30;i++)moss(...pt(range(2.5,4.8),range(.03,.27)),range(4,12),rand()<.09);
+  keyFlowers(g)
 }
