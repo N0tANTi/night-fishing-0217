@@ -59,11 +59,13 @@ def desktop(browser, url):
     assert check("journal.fed===1 && !journal.kept.length")
     page.keyboard.press("Slash")
     assert "琴音" in page.locator("#panel").inner_text()
-    page.locator("a.swap").click()
+    with page.expect_navigation(wait_until="load"):
+        page.locator("a.swap").click()
     wait("frame>3 && !summer")
     assert check("journal.total===0 && species[1].name==='赤鳍鲷'")
     page.keyboard.press("Slash")
-    page.locator("a.swap").click()
+    with page.expect_navigation(wait_until="load"):
+        page.locator("a.swap").click()
     wait("frame>3 && summer")
     assert check("journal.total===1 && journal.fed===1")
     assert not errors, errors
